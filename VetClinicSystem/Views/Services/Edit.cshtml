@@ -1,0 +1,62 @@
+@using System.Globalization
+@model ServiceFormViewModel
+
+@{
+    ViewData["Title"] = "Hizmet Düzenle";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Hizmet Düzenle</h1>
+        <p class="text-muted mb-0">Hizmet adı, açıklama, süre ve ücret bilgilerini güncelleyin.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Hizmetlere Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ClinicId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-medium"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-medium"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label asp-for="DurationMinutes" class="form-label fw-medium"></label>
+                            <input asp-for="DurationMinutes" class="form-control" type="number" min="1" max="480" />
+                            <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Price" class="form-label fw-medium"></label>
+                            <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" value="@Model.Price.ToString("0.00", CultureInfo.InvariantCulture)" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Güncelle</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

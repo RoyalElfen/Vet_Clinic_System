@@ -1,0 +1,136 @@
+@model VeterinarianAvailabilityViewModel
+
+@{
+    ViewData["Title"] = "Çalışma Saatleri - " + Model.VeterinarianName;
+
+    string GetTurkishDayName(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Monday => "Pazartesi",
+        DayOfWeek.Tuesday => "Salı",
+        DayOfWeek.Wednesday => "Çarşamba",
+        DayOfWeek.Thursday => "Perşembe",
+        DayOfWeek.Friday => "Cuma",
+        DayOfWeek.Saturday => "Cumartesi",
+        DayOfWeek.Sunday => "Pazar",
+        _ => day.ToString()
+    };
+
+    var dayOptions = new[]
+    {
+        DayOfWeek.Monday,
+        DayOfWeek.Tuesday,
+        DayOfWeek.Wednesday,
+        DayOfWeek.Thursday,
+        DayOfWeek.Friday,
+        DayOfWeek.Saturday,
+        DayOfWeek.Sunday
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@Model.VeterinarianName &mdash; Çalışma Saatleri</h1>
+        <p class="text-muted mb-0">
+            @Model.Specialty &middot; Klinik saatleri: <strong>@Model.ClinicOpeningTime.ToString("HH:mm") - @Model.ClinicClosingTime.ToString("HH:mm")</strong>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.VeterinarianId" class="btn btn-outline-primary">Hekim Bilgilerini Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Veterinerlere Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                Tanımlı Çalışma Saatleri
+            </div>
+            <div class="card-body p-0">
+                @if (Model.ExistingAvailabilities.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted">
+                        Bu veteriner hekim için henüz çalışma saati tanımlanmamıştır.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Gün</th>
+                                    <th>Başlangıç</th>
+                                    <th>Bitiş</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.ExistingAvailabilities)
+                                {
+                                    <tr>
+                                        <td class="fw-medium">@GetTurkishDayName(item.DayOfWeek)</td>
+                                        <td>@item.StartTime.ToString("HH:mm")</td>
+                                        <td>@item.EndTime.ToString("HH:mm")</td>
+                                        <td class="text-end">
+                                            <form asp-action="DeleteAvailability" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Bu çalışma saatini silmek istediğinize emin misiniz?');">
+                                                <input type="hidden" name="availabilityId" value="@item.Id" />
+                                                <input type="hidden" name="veterinarianId" value="@Model.VeterinarianId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                Yeni Çalışma Saati Ekle
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="AddAvailability" method="post">
+                    <input type="hidden" asp-for="VeterinarianId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="DayOfWeek" class="form-label fw-medium"></label>
+                        <select asp-for="DayOfWeek" class="form-select">
+                            @foreach (var day in dayOptions)
+                            {
+                                <option value="@((int)day)">@GetTurkishDayName(day)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="DayOfWeek" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <label asp-for="StartTime" class="form-label fw-medium"></label>
+                            <input asp-for="StartTime" class="form-control" type="time" value="@Model.StartTime.ToString("HH:mm")" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="EndTime" class="form-label fw-medium"></label>
+                            <input asp-for="EndTime" class="form-control" type="time" value="@Model.EndTime.ToString("HH:mm")" />
+                            <span asp-validation-for="EndTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">+ Çalışma Saati Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

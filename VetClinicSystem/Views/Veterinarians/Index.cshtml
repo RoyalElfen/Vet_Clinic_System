@@ -1,0 +1,107 @@
+@model IReadOnlyList<Veterinarian>
+
+@{
+    ViewData["Title"] = "Veteriner Yönetimi";
+
+    string GetTurkishDayShort(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        DayOfWeek.Sunday => "Paz",
+        _ => day.ToString()
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Veteriner Hekimler</h1>
+        <p class="text-muted mb-0">Veteriner hekimlerin uzmanlık alanlarını, sundukları hizmetleri ve çalışma saatlerini yönetin.</p>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">
+                Henüz kayıtlı veteriner hekim bulunmamaktadır.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ad Soyad</th>
+                            <th>Uzmanlık</th>
+                            <th>Verdiği Hizmetler</th>
+                            <th>Çalışma Gün ve Saatleri</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var vet in Model)
+                        {
+                            var orderedAvailabilities = vet.Availabilities
+                                .OrderBy(a => a.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)a.DayOfWeek)
+                                .ThenBy(a => a.StartTime)
+                                .ToList();
+
+                            <tr>
+                                <td>
+                                    <div class="fw-medium">@vet.FullName</div>
+                                    @if (!string.IsNullOrWhiteSpace(vet.User?.Email))
+                                    {
+                                        <div class="text-muted small">@vet.User.Email</div>
+                                    }
+                                </td>
+                                <td>@vet.Specialty</td>
+                                <td>
+                                    @if (vet.Services.Count == 0)
+                                    {
+                                        <span class="text-muted small">Atanmış hizmet yok</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var service in vet.Services)
+                                            {
+                                                <span class="badge text-bg-info bg-opacity-25 text-dark border">@service.Name</span>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (orderedAvailabilities.Count == 0)
+                                    {
+                                        <span class="text-muted small">Çalışma saati tanımlanmamış</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var av in orderedAvailabilities)
+                                            {
+                                                <span class="badge text-bg-light border">
+                                                    @GetTurkishDayShort(av.DayOfWeek): @av.StartTime.ToString("HH:mm")-@av.EndTime.ToString("HH:mm")
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Availabilities" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary ms-1">Çalışma Saatleri</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

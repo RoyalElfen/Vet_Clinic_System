@@ -1,0 +1,90 @@
+@model VeterinarianEditViewModel
+
+@{
+    ViewData["Title"] = "Veteriner Düzenle";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Veteriner Hekim Düzenle</h1>
+        <p class="text-muted mb-0">Hekim bilgilerini ve verebildiği hizmetleri güncelleyin.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Availabilities" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Çalışma Saatleri</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Email))
+                    {
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label fw-medium"></label>
+                            <input asp-for="Email" class="form-control" readonly disabled />
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label fw-medium"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Specialty" class="form-label fw-medium"></label>
+                        <input asp-for="Specialty" class="form-control" />
+                        <span asp-validation-for="Specialty" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium d-block">Verebildiği Hizmetler</label>
+                        @if (Model.AvailableServices.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">Klinikte tanımlı hizmet bulunmamaktadır.</p>
+                        }
+                        else
+                        {
+                            <div class="border rounded p-3 bg-light">
+                                <div class="row g-2">
+                                    @foreach (var service in Model.AvailableServices)
+                                    {
+                                        <div class="col-sm-6">
+                                            <div class="form-check">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       name="SelectedServiceIds"
+                                                       value="@service.ServiceId"
+                                                       id="service_@service.ServiceId"
+                                                       checked="@(service.IsSelected ? "checked" : null)" />
+                                                <label class="form-check-label" for="service_@service.ServiceId">
+                                                    <span class="fw-medium">@service.Name</span>
+                                                    <span class="text-muted small d-block">@service.DurationMinutes dk &middot; @service.Price.ToString("N2") ₺</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

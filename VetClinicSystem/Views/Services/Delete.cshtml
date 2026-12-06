@@ -1,0 +1,44 @@
+@model Service
+
+@{
+    ViewData["Title"] = "Hizmet Sil";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-danger">Hizmet Sil</h1>
+        <p class="text-muted mb-0">Bu hizmeti silmek istediğinize emin misiniz?</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Hizmetlere Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <dl class="row mb-4">
+                    <dt class="col-sm-4">Hizmet Adı</dt>
+                    <dd class="col-sm-8 fw-medium">@Model.Name</dd>
+
+                    <dt class="col-sm-4">Açıklama</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</dd>
+
+                    <dt class="col-sm-4">Süre</dt>
+                    <dd class="col-sm-8">@Model.DurationMinutes dakika</dd>
+
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8">@Model.Price.ToString("N2") ₺</dd>
+                </dl>
+
+                <div class="alert alert-warning small">
+                    Bu hizmete bağlı randevu kaydı varsa sistem güvenliği gereği silme işlemine izin verilmez.
+                </div>
+
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

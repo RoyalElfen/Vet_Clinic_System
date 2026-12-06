@@ -201,4 +201,123 @@ public class ClinicService(ApplicationDbContext context) : IClinicService
             .Include(v => v.Availabilities.OrderBy(a => a.DayOfWeek).ThenBy(a => a.StartTime))
             .FirstOrDefaultAsync(v => v.UserId == userId);
     }
+
+    public async Task<ServiceResult<Veterinarian>> UpdateVeterinarianAsync(
+        int veterinarianId,
+        string fullName,
+        string specialty,
+        IEnumerable<int> selectedServiceIds)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return ServiceResult<Veterinarian>.Fail("Veteriner adı soyadı zorunludur.");
+        }
+
+        if (string.IsNullOrWhiteSpace(specialty))
+        {
+            return ServiceResult<Veterinarian>.Fail("Uzmanlık alanı zorunludur.");
+        }
+
+        var existing = await context.Veterinarians
+            .Include(v => v.User)
+            .Include(v => v.Services)
+            .FirstOrDefaultAsync(v => v.Id == veterinarianId);
+
+        if (existing is null)
+        {
+            return ServiceResult<Veterinarian>.Fail("Veteriner hekim bulunamadı.");
+        }
+
+        existing.FullName = fullName.Trim();
+        existing.Specialty = specialty.Trim();
+
+        if (existing.User is not null)
+        {
+            existing.User.FullName = existing.FullName;
+        }
+
+        var serviceIdList = selectedServiceIds.Distinct().ToList();
+        var selectedServices = serviceIdList.Count > 0
+            ? await context.Services
+                .Where(s => s.ClinicId == existing.ClinicId && serviceIdList.Contains(s.Id))
+                .ToListAsync()
+            : [];
+
+        existing.Services.Clear();
+        foreach (var service in selectedServices)
+        {
+            existing.Services.Add(service);
+        }
+
+        await context.SaveChangesAsync();
+        return ServiceResult<Veterinarian>.Ok(existing, "Veteriner hekim bilgileri ve hizmetleri güncellendi.");
+    }
+
+    public async Task<ServiceResult<VeterinarianAvailability>> AddAvailabilityAsync(
+        int veterinarianId,
+        DayOfWeek dayOfWeek,
+        TimeOnly startTime,
+        TimeOnly endTime)
+    {
+        if (startTime >= endTime)
+        {
+            return ServiceResult<VeterinarianAvailability>.Fail(
+                "Başlangıç saati bitiş saatinden önce olmalıdır.");
+        }
+
+        var veterinarian = await context.Veterinarians
+            .Include(v => v.Clinic)
+            .Include(v => v.Availabilities)
+            .FirstOrDefaultAsync(v => v.Id == veterinarianId);
+
+        if (veterinarian is null)
+        {
+            return ServiceResult<VeterinarianAvailability>.Fail("Veteriner hekim bulunamadı.");
+        }
+
+        if (veterinarian.Clinic is not null &&
+            (startTime < veterinarian.Clinic.OpeningTime || endTime > veterinarian.Clinic.ClosingTime))
+        {
+            return ServiceResult<VeterinarianAvailability>.Fail(
+                $"Çalışma saatleri klinik çalışma saatleri ({veterinarian.Clinic.OpeningTime:HH:mm} - {veterinarian.Clinic.ClosingTime:HH:mm}) içinde olmalıdır.");
+        }
+
+        var hasOverlap = veterinarian.Availabilities.Any(a =>
+            a.DayOfWeek == dayOfWeek &&
+            a.StartTime < endTime &&
+            startTime < a.EndTime);
+
+        if (hasOverlap)
+        {
+            return ServiceResult<VeterinarianAvailability>.Fail(
+                "Seçilen gün ve saat aralığı mevcut bir çalışma saati ile çakışmaktadır.");
+        }
+
+        var availability = new VeterinarianAvailability
+        {
+            VeterinarianId = veterinarianId,
+            DayOfWeek = dayOfWeek,
+            StartTime = startTime,
+            EndTime = endTime
+        };
+
+        context.VeterinarianAvailabilities.Add(availability);
+        await context.SaveChangesAsync();
+
+        return ServiceResult<VeterinarianAvailability>.Ok(availability, "Çalışma saati başarıyla eklendi.");
+    }
+
+    public async Task<ServiceResult> DeleteAvailabilityAsync(int availabilityId)
+    {
+        var existing = await context.VeterinarianAvailabilities.FindAsync(availabilityId);
+        if (existing is null)
+        {
+            return ServiceResult.Fail("Silinecek çalışma saati kaydı bulunamadı.");
+        }
+
+        context.VeterinarianAvailabilities.Remove(existing);
+        await context.SaveChangesAsync();
+
+        return ServiceResult.Ok("Çalışma saati başarıyla silindi.");
+    }
 }
