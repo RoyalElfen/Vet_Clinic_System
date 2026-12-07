@@ -1,0 +1,89 @@
+@using System.Globalization
+@model PetFormViewModel
+
+@{
+    ViewData["Title"] = "Evcil Hayvan Düzenle";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Evcil Hayvan Düzenle</h1>
+        <p class="text-muted mb-0">@Model.Name için profil bilgilerini güncelleyin.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Detaya Dön</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ExistingPhotoUrl))
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-medium d-block">Mevcut Fotoğraf</label>
+                            <img src="@Model.ExistingPhotoUrl" alt="@Model.Name" class="rounded border" style="max-height: 160px; object-fit: cover;" />
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-medium"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Species" class="form-label fw-medium"></label>
+                            <input asp-for="Species" class="form-control" />
+                            <span asp-validation-for="Species" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Breed" class="form-label fw-medium"></label>
+                            <input asp-for="Breed" class="form-control" />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="BirthDate" class="form-label fw-medium"></label>
+                            <input asp-for="BirthDate" class="form-control" type="date"
+                                   max="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")"
+                                   value="@Model.BirthDate.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="WeightKg" class="form-label fw-medium"></label>
+                            <input asp-for="WeightKg" class="form-control" type="number" step="0.01" min="0.01" max="1000"
+                                   value="@Model.WeightKg.ToString("0.##", CultureInfo.InvariantCulture)" />
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhotoFile" class="form-label fw-medium">Yeni Fotoğraf (Opsiyonel)</label>
+                        <input asp-for="PhotoFile" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">Yeni bir dosya seçmezseniz mevcut fotoğraf korunur. Formatlar: .jpg, .jpeg, .png, .webp (Maks. 2 MB)</div>
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
