@@ -29,8 +29,17 @@
                                 <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Pets" asp-action="Index">Evcil Hayvanlarım</a>
                             </li>
                         }
+                        @if (User.IsInRole("Customer") || User.IsInRole("Veterinarian"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
                         @if (User.IsInRole("Admin"))
                         {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-medium" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a>
+                            </li>
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-dark fw-medium" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     Yönetim

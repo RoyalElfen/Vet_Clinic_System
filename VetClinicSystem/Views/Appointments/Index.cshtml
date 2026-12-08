@@ -1,0 +1,271 @@
+@model AppointmentIndexViewModel
+
+@{
+    ViewData["Title"] = Model.IsAdmin ? "Randevular" : "Randevularım";
+
+    (string Text, string CssClass) GetStatusBadge(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Pending => ("Beklemede", "badge text-bg-warning text-dark"),
+        AppointmentStatus.Approved => ("Onaylandı", "badge text-bg-primary"),
+        AppointmentStatus.Completed => ("Tamamlandı", "badge text-bg-success"),
+        AppointmentStatus.Rejected => ("Reddedildi", "badge text-bg-danger"),
+        _ => (status.ToString(), "badge text-bg-secondary")
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">@(Model.IsAdmin ? "Tüm Randevular" : "Randevularım")</h1>
+        <p class="text-muted mb-0">
+            @if (Model.IsAdmin)
+            {
+                <span>Klinik genelindeki tüm randevu kayıtlarını görüntüleyin ve durumlarını yönetin.</span>
+            }
+            else if (Model.IsVeterinarian)
+            {
+                <span>Size atanmış randevuları onaylayın, reddedin veya muayene notu ekleyerek tamamlayın.</span>
+            }
+            else
+            {
+                <span>Evcil hayvanlarınız için oluşturduğunuz randevuları ve muayene notlarını takip edin.</span>
+            }
+        </p>
+    </div>
+    @if (Model.IsCustomer)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Randevu Al</a>
+    }
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <span class="text-muted small me-1">Durum Filtresi:</span>
+    <a asp-action="Index"
+       class="btn btn-sm @(Model.SelectedStatus is null ? "btn-dark" : "btn-outline-secondary")">
+        Tümü
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Pending"
+       class="btn btn-sm @(Model.SelectedStatus == AppointmentStatus.Pending ? "btn-warning text-dark fw-medium" : "btn-outline-secondary")">
+        Beklemede
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Approved"
+       class="btn btn-sm @(Model.SelectedStatus == AppointmentStatus.Approved ? "btn-primary" : "btn-outline-secondary")">
+        Onaylandı
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Completed"
+       class="btn btn-sm @(Model.SelectedStatus == AppointmentStatus.Completed ? "btn-success" : "btn-outline-secondary")">
+        Tamamlandı
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Rejected"
+       class="btn btn-sm @(Model.SelectedStatus == AppointmentStatus.Rejected ? "btn-danger" : "btn-outline-secondary")">
+        Reddedildi
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        @if (Model.Appointments.Count == 0)
+        {
+            <div class="p-5 text-center text-muted">
+                <p class="mb-2">Seçilen kriterlere uygun randevu kaydı bulunmamaktadır.</p>
+                @if (Model.IsCustomer && Model.SelectedStatus is null)
+                {
+                    <a asp-action="Create" class="btn btn-sm btn-primary mt-2">+ İlk Randevunuzu Oluşturun</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Evcil Hayvan</th>
+                            @if (!Model.IsVeterinarian)
+                            {
+                                <th>Veteriner Hekim</th>
+                            }
+                            <th>Hizmet</th>
+                            <th class="text-center">Süre</th>
+                            <th class="text-end">Ücret</th>
+                            <th class="text-center">Durum</th>
+                            <th>Muayene Notu</th>
+                            @if (Model.IsVeterinarian || Model.IsAdmin)
+                            {
+                                <th class="text-end">İşlemler</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Appointments)
+                        {
+                            var badge = GetStatusBadge(item.Status);
+                            <tr>
+                                <td class="text-nowrap">
+                                    <div class="fw-medium">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                                    <div class="text-muted small">
+                                        @item.AppointmentDateTime.ToString("HH:mm") - @item.AppointmentDateTime.AddMinutes(item.DurationMinutes).ToString("HH:mm")
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-medium">@item.PetName</div>
+                                    @if ((Model.IsAdmin || Model.IsVeterinarian) && !string.IsNullOrWhiteSpace(item.OwnerName))
+                                    {
+                                        <div class="text-muted small">Sahibi: @item.OwnerName</div>
+                                    }
+                                </td>
+                                @if (!Model.IsVeterinarian)
+                                {
+                                    <td>@item.VeterinarianName</td>
+                                }
+                                <td>@item.ServiceName</td>
+                                <td class="text-center text-nowrap">
+                                    <span class="badge text-bg-light border">@item.DurationMinutes dk</span>
+                                </td>
+                                <td class="text-end text-nowrap fw-medium">@item.Price.ToString("N2") ₺</td>
+                                <td class="text-center text-nowrap">
+                                    <span class="@badge.CssClass">@badge.Text</span>
+                                </td>
+                                <td style="max-width: 260px;">
+                                    @if (string.IsNullOrWhiteSpace(item.ExaminationNote))
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="small">@item.ExaminationNote</span>
+                                    }
+                                </td>
+                                @if (Model.IsVeterinarian || Model.IsAdmin)
+                                {
+                                    <td class="text-end text-nowrap">
+                                        @if (item.Status == AppointmentStatus.Pending)
+                                        {
+                                            <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                                <input type="hidden" name="AppointmentId" value="@item.Id" />
+                                                <input type="hidden" name="NewStatus" value="@AppointmentStatus.Approved" />
+                                                <input type="hidden" name="ReturnStatus" value="@Model.SelectedStatus" />
+                                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                            </form>
+                                            <form asp-action="UpdateStatus" method="post" class="d-inline ms-1"
+                                                  onsubmit="return confirm('Bu randevu talebini reddetmek istediğinize emin misiniz?');">
+                                                <input type="hidden" name="AppointmentId" value="@item.Id" />
+                                                <input type="hidden" name="NewStatus" value="@AppointmentStatus.Rejected" />
+                                                <input type="hidden" name="ReturnStatus" value="@Model.SelectedStatus" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                            </form>
+                                        }
+                                        else if (item.Status == AppointmentStatus.Approved)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#completeAppointmentModal"
+                                                    data-appointment-id="@item.Id"
+                                                    data-pet-name="@item.PetName"
+                                                    data-service-name="@item.ServiceName"
+                                                    data-appointment-time="@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")"
+                                                    data-examination-note="@(item.ExaminationNote ?? string.Empty)">
+                                                Tamamla / Not Ekle
+                                            </button>
+                                            <form asp-action="UpdateStatus" method="post" class="d-inline ms-1"
+                                                  onsubmit="return confirm('Bu onaylı randevuyu reddetmek/iptal etmek istediğinize emin misiniz?');">
+                                                <input type="hidden" name="AppointmentId" value="@item.Id" />
+                                                <input type="hidden" name="NewStatus" value="@AppointmentStatus.Rejected" />
+                                                <input type="hidden" name="ReturnStatus" value="@Model.SelectedStatus" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                            </form>
+                                        }
+                                        else if (item.Status == AppointmentStatus.Completed)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#completeAppointmentModal"
+                                                    data-appointment-id="@item.Id"
+                                                    data-pet-name="@item.PetName"
+                                                    data-service-name="@item.ServiceName"
+                                                    data-appointment-time="@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")"
+                                                    data-examination-note="@(item.ExaminationNote ?? string.Empty)">
+                                                Notu Düzenle
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">-</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.IsVeterinarian || Model.IsAdmin)
+{
+    <div class="modal fade" id="completeAppointmentModal" tabindex="-1" aria-labelledby="completeAppointmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-action="UpdateStatus" method="post">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="completeAppointmentModalLabel">Randevuyu Tamamla &amp; Muayene Notu</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="AppointmentId" id="modalAppointmentId" />
+                        <input type="hidden" name="NewStatus" value="@AppointmentStatus.Completed" />
+                        <input type="hidden" name="ReturnStatus" value="@Model.SelectedStatus" />
+
+                        <div class="alert alert-light border small mb-3">
+                            <div><strong>Evcil Hayvan:</strong> <span id="modalPetName"></span></div>
+                            <div><strong>Hizmet:</strong> <span id="modalServiceName"></span></div>
+                            <div><strong>Tarih / Saat:</strong> <span id="modalAppointmentTime"></span></div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="modalExaminationNote" class="form-label fw-medium">Hekim Muayene Notu</label>
+                            <textarea name="ExaminationNote"
+                                      id="modalExaminationNote"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="2000"
+                                      placeholder="Muayene bulgularını, uygulanan tedaviyi ve hasta sahibine önerileri yazınız..."></textarea>
+                            <div class="form-text">En fazla 2000 karakter girebilirsiniz.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-success">Tamamla ve Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.IsVeterinarian || Model.IsAdmin)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const modalEl = document.getElementById('completeAppointmentModal');
+                if (!modalEl) return;
+
+                modalEl.addEventListener('show.bs.modal', function (event) {
+                    const triggerBtn = event.relatedTarget;
+                    if (!triggerBtn) return;
+
+                    document.getElementById('modalAppointmentId').value = triggerBtn.getAttribute('data-appointment-id') || '';
+                    document.getElementById('modalPetName').textContent = triggerBtn.getAttribute('data-pet-name') || '';
+                    document.getElementById('modalServiceName').textContent = triggerBtn.getAttribute('data-service-name') || '';
+                    document.getElementById('modalAppointmentTime').textContent = triggerBtn.getAttribute('data-appointment-time') || '';
+                    document.getElementById('modalExaminationNote').value = triggerBtn.getAttribute('data-examination-note') || '';
+                });
+            });
+        </script>
+    }
+}

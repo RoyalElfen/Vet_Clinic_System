@@ -8,11 +8,12 @@ public interface IAppointmentService
     Task<List<TimeSlotDto>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date);
     Task<ServiceResult<AppointmentSummaryDto>> CreateAppointmentAsync(string ownerId, CreateAppointmentDto dto);
 
-    Task<List<AppointmentSummaryDto>> GetAppointmentsByOwnerAsync(string ownerId);
-    Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianAsync(int veterinarianId);
-    Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianUserIdAsync(string userId);
+    Task<List<AppointmentSummaryDto>> GetAppointmentsByOwnerAsync(string ownerId, AppointmentStatus? status = null);
+    Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianAsync(int veterinarianId, AppointmentStatus? status = null);
+    Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianUserIdAsync(string userId, AppointmentStatus? status = null);
     Task<List<AppointmentSummaryDto>> GetAllAppointmentsAsync(AppointmentStatus? status = null);
     Task<AppointmentSummaryDto?> GetAppointmentByIdAsync(int appointmentId);
+    Task<bool> IsAppointmentAssignedToVeterinarianUserAsync(int appointmentId, string veterinarianUserId);
 
     Task<ServiceResult> UpdateStatusAsync(
         int appointmentId,

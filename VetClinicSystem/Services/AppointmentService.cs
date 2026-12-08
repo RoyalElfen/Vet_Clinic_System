@@ -210,31 +210,58 @@ public class AppointmentService(ApplicationDbContext context) : IAppointmentServ
         return ServiceResult<AppointmentSummaryDto>.Ok(summary, "Randevu talebiniz başarıyla oluşturuldu.");
     }
 
-    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByOwnerAsync(string ownerId)
+    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByOwnerAsync(
+        string ownerId,
+        AppointmentStatus? status = null)
     {
-        return await context.Appointments
+        var query = context.Appointments
             .AsNoTracking()
-            .Where(a => a.Pet != null && a.Pet.OwnerId == ownerId)
+            .Where(a => a.Pet != null && a.Pet.OwnerId == ownerId);
+
+        if (status.HasValue)
+        {
+            query = query.Where(a => a.Status == status.Value);
+        }
+
+        return await query
             .OrderByDescending(a => a.AppointmentDateTime)
             .Select(ToSummaryDto)
             .ToListAsync();
     }
 
-    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianAsync(int veterinarianId)
+    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianAsync(
+        int veterinarianId,
+        AppointmentStatus? status = null)
     {
-        return await context.Appointments
+        var query = context.Appointments
             .AsNoTracking()
-            .Where(a => a.VeterinarianId == veterinarianId)
+            .Where(a => a.VeterinarianId == veterinarianId);
+
+        if (status.HasValue)
+        {
+            query = query.Where(a => a.Status == status.Value);
+        }
+
+        return await query
             .OrderByDescending(a => a.AppointmentDateTime)
             .Select(ToSummaryDto)
             .ToListAsync();
     }
 
-    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianUserIdAsync(string userId)
+    public async Task<List<AppointmentSummaryDto>> GetAppointmentsByVeterinarianUserIdAsync(
+        string userId,
+        AppointmentStatus? status = null)
     {
-        return await context.Appointments
+        var query = context.Appointments
             .AsNoTracking()
-            .Where(a => a.Veterinarian != null && a.Veterinarian.UserId == userId)
+            .Where(a => a.Veterinarian != null && a.Veterinarian.UserId == userId);
+
+        if (status.HasValue)
+        {
+            query = query.Where(a => a.Status == status.Value);
+        }
+
+        return await query
             .OrderByDescending(a => a.AppointmentDateTime)
             .Select(ToSummaryDto)
             .ToListAsync();
@@ -266,11 +293,28 @@ public class AppointmentService(ApplicationDbContext context) : IAppointmentServ
             .FirstOrDefaultAsync();
     }
 
+    public async Task<bool> IsAppointmentAssignedToVeterinarianUserAsync(int appointmentId, string veterinarianUserId)
+    {
+        if (string.IsNullOrWhiteSpace(veterinarianUserId))
+        {
+            return false;
+        }
+
+        return await context.Appointments
+            .AsNoTracking()
+            .AnyAsync(a => a.Id == appointmentId && a.Veterinarian != null && a.Veterinarian.UserId == veterinarianUserId);
+    }
+
     public async Task<ServiceResult> UpdateStatusAsync(
         int appointmentId,
         AppointmentStatus newStatus,
         string? examinationNote = null)
     {
+        if (examinationNote is { Length: > 2000 })
+        {
+            return ServiceResult.Fail("Muayene notu en fazla 2000 karakter olabilir.");
+        }
+
         var appointment = await context.Appointments.FindAsync(appointmentId);
         if (appointment is null)
         {
