@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.AspNetCore;
 using VetClinicSystem.Data;
+using VetClinicSystem.McpTools;
 using VetClinicSystem.Models;
 using VetClinicSystem.Services;
 
@@ -20,6 +22,14 @@ builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
 builder.Services.AddControllersWithViews();
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options =>
+    {
+        options.SessionMode = HttpServerSessionMode.StatefulForInitializeClients;
+    })
+    .WithTools<ClinicMcpTools>();
 
 var app = builder.Build();
 
@@ -49,6 +59,8 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+app.MapMcp("/mcp");
 
 using (var scope = app.Services.CreateScope())
 {
