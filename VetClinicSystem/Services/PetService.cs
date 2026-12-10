@@ -18,6 +18,11 @@ public class PetService(ApplicationDbContext context) : IPetService
             .ToListAsync();
     }
 
+    public async Task<int> GetTotalPetCountAsync()
+    {
+        return await context.Pets.CountAsync();
+    }
+
     public async Task<Pet?> GetPetByIdAsync(int petId, string? ownerId = null)
     {
         var query = context.Pets

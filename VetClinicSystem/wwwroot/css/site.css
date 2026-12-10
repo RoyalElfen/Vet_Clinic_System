@@ -1,3 +1,11 @@
+:root {
+  --vet-teal: #0f766e;
+  --vet-teal-hover: #115e59;
+  --vet-teal-soft: #ccfbf1;
+  --vet-teal-bg: #f0fdfa;
+  --vet-surface: #f8fafc;
+}
+
 html {
   font-size: 14px;
 }
@@ -8,24 +16,107 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
-  margin-bottom: 60px;
+  background-color: var(--vet-surface);
+  color: #1e293b;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+a {
+  color: var(--vet-teal);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+a:hover {
+  color: var(--vet-teal-hover);
+}
+
+.vet-navbar {
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+.vet-brand {
+  color: var(--vet-teal) !important;
+  letter-spacing: -0.01em;
+}
+
+.vet-brand-icon {
+  width: 34px;
+  height: 34px;
+  background-color: var(--vet-teal);
+  color: #ffffff;
+}
+
+.vet-text-teal {
+  color: var(--vet-teal) !important;
+}
+
+.vet-badge-teal {
+  background-color: var(--vet-teal-soft);
+  color: var(--vet-teal-hover);
+  font-weight: 600;
+}
+
+.vet-hero {
+  background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+  border: 1px solid #ccfbf1;
+}
+
+.card {
+  border-radius: 0.75rem;
+}
+
+.vet-stat-card {
+  border-left: 4px solid var(--vet-teal) !important;
+}
+
+.vet-hover-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vet-hover-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.btn-primary {
+  background-color: var(--vet-teal);
+  border-color: var(--vet-teal);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+  background-color: var(--vet-teal-hover) !important;
+  border-color: var(--vet-teal-hover) !important;
+}
+
+.btn-outline-primary {
+  color: var(--vet-teal);
+  border-color: var(--vet-teal);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+  color: #ffffff !important;
+  background-color: var(--vet-teal) !important;
+  border-color: var(--vet-teal) !important;
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--vet-teal);
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.2);
+}
+
+.form-check-input:checked {
+  background-color: var(--vet-teal);
+  border-color: var(--vet-teal);
+}
+
+.vet-footer {
+  background-color: #ffffff;
 }

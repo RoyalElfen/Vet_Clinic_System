@@ -1,0 +1,62 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Kayıt Ol";
+}
+
+<div class="row justify-content-center py-3">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="badge vet-badge-teal mb-2">Yeni Hasta Sahibi Hesabı</span>
+                    <h1 class="h3 fw-bold mb-1">Kayıt Ol</h1>
+                    <p class="text-muted small mb-0">Evcil hayvanlarınızı kaydetmek ve online randevu almak için hesabınızı oluşturun.</p>
+                </div>
+
+                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.FullName" class="form-label fw-medium"></label>
+                        <input asp-for="Input.FullName" class="form-control" autocomplete="name" placeholder="Örn: Zeynep Arslan" />
+                        <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Email" class="form-label fw-medium"></label>
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="ornek@eposta.com" />
+                        <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Password" class="form-label fw-medium"></label>
+                        <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="En az 6 karakter, büyük/küçük harf, rakam ve özel karakter" />
+                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Input.ConfirmPassword" class="form-label fw-medium"></label>
+                        <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" placeholder="Şifrenizi tekrar giriniz" />
+                        <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button id="registerSubmit" type="submit" class="btn btn-primary w-100 py-2 fw-medium">
+                        Hesap Oluştur ve Giriş Yap
+                    </button>
+                </form>
+
+                <hr class="my-4" />
+
+                <p class="text-center small text-muted mb-0">
+                    Zaten bir hesabınız var mı?
+                    <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" class="fw-medium text-decoration-none">Giriş Yapın</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

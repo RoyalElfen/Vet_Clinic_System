@@ -1,8 +1,575 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeDashboardViewModel
+
+@{
+    ViewData["Title"] = Model.IsAuthenticated ? "Kontrol Paneli" : "Ana Sayfa";
+
+    (string Text, string CssClass) GetStatusBadge(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Pending => ("Beklemede", "badge text-bg-warning text-dark"),
+        AppointmentStatus.Approved => ("Onaylandı", "badge text-bg-primary"),
+        AppointmentStatus.Completed => ("Tamamlandı", "badge text-bg-success"),
+        AppointmentStatus.Rejected => ("Reddedildi", "badge text-bg-danger"),
+        _ => (status.ToString(), "badge text-bg-secondary")
+    };
+
+    string GetTurkishDayShort(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        DayOfWeek.Sunday => "Paz",
+        _ => day.ToString()
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (!Model.IsAuthenticated)
+{
+    <section class="vet-hero rounded-4 p-4 p-md-5 mb-5 shadow-sm">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge vet-badge-teal mb-3">Modern Veteriner Kliniği &amp; Hasta Takip Sistemi</span>
+                <h1 class="display-6 fw-bold mb-3">
+                    @(Model.Clinic?.Name ?? "Pati Sağlık Veteriner Kliniği")
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Can dostlarınızın sağlığı, aşı takvimi ve uzman veteriner hekim randevuları tek bir dijital platformda.
+                    Hemen kaydolun ve birkaç adımda online randevunuzu oluşturun.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Create", "Appointments")" class="btn btn-primary btn-lg px-4">
+                        Randevu Al
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-lg px-4">
+                        Giriş Yap
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-secondary btn-lg px-4">
+                        Kayıt Ol
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Klinik İletişim &amp; Saatler</h2>
+                        @if (Model.Clinic is not null)
+                        {
+                            <div class="mb-3">
+                                <div class="small text-muted">Adres</div>
+                                <div class="fw-medium">@Model.Clinic.Address</div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="small text-muted">Telefon</div>
+                                <div class="fw-medium">@Model.Clinic.Phone</div>
+                            </div>
+                            <div>
+                                <div class="small text-muted">Çalışma Saatleri</div>
+                                <div class="fw-semibold vet-text-teal">
+                                    @Model.Clinic.OpeningTime.ToString("HH:mm") &ndash; @Model.Clinic.ClosingTime.ToString("HH:mm")
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted small mb-0">Klinik iletişim bilgileri yükleniyor.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-1">Sunulan Hizmetlerimiz</h2>
+                <p class="text-muted small mb-0">Koruyucu hekimlikten cerrahi operasyonlara kadar kapsamlı veteriner hizmetleri.</p>
+            </div>
+        </div>
+
+        @if (Model.Services.Count == 0)
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-muted">Henüz tanımlı hizmet bulunmamaktadır.</div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var service in Model.Services)
+                {
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card h-100 border-0 shadow-sm vet-hover-card">
+                            <div class="card-body d-flex flex-column p-4">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <h3 class="h6 fw-bold mb-0">@service.Name</h3>
+                                    <span class="badge text-bg-light border">@service.DurationMinutes dk</span>
+                                </div>
+                                <p class="text-muted small flex-grow-1 mb-3">
+                                    @(string.IsNullOrWhiteSpace(service.Description) ? "Uzman veteriner hekim kontrolünde klinik hizmet." : service.Description)
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                    <span class="fw-bold vet-text-teal">@service.Price.ToString("N2") ₺</span>
+                                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Create", "Appointments")" class="btn btn-sm btn-outline-primary">
+                                        Randevu Al
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="mb-4">
+        <div class="mb-3">
+            <h2 class="h4 fw-bold mb-1">Uzman Veteriner Hekimlerimiz</h2>
+            <p class="text-muted small mb-0">Deneyimli kadromuz ve çalışma saatleri.</p>
+        </div>
+
+        @if (Model.Veterinarians.Count == 0)
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-muted">Henüz kayıtlı veteriner hekim bulunmamaktadır.</div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var vet in Model.Veterinarians)
+                {
+                    var orderedAv = vet.Availabilities
+                        .OrderBy(a => a.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)a.DayOfWeek)
+                        .ThenBy(a => a.StartTime)
+                        .ToList();
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h3 class="h5 fw-bold mb-1">@vet.FullName</h3>
+                                        <div class="vet-text-teal small fw-medium">@vet.Specialty</div>
+                                    </div>
+                                    <span class="badge vet-badge-teal">Hekim</span>
+                                </div>
+
+                                @if (vet.Services.Count > 0)
+                                {
+                                    <div class="mt-3">
+                                        <div class="small text-muted mb-1">Verdiği Hizmetler</div>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var s in vet.Services)
+                                            {
+                                                <span class="badge text-bg-light border">@s.Name</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (orderedAv.Count > 0)
+                                {
+                                    <div class="mt-3">
+                                        <div class="small text-muted mb-1">Çalışma Saatleri</div>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var av in orderedAv)
+                                            {
+                                                <span class="badge text-bg-light border text-secondary">
+                                                    @GetTurkishDayShort(av.DayOfWeek) @av.StartTime.ToString("HH:mm")-@av.EndTime.ToString("HH:mm")
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+else if (Model.IsAdmin)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <span class="badge vet-badge-teal mb-1">Yönetici Paneli</span>
+            <h1 class="h3 fw-bold mb-1">Hoş geldiniz, @Model.UserDisplayName</h1>
+            <p class="text-muted mb-0">@(Model.Clinic?.Name ?? "Klinik") genel istatistikleri ve hızlı yönetim menüsü.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-primary">Tüm Randevular</a>
+            <a asp-controller="Clinic" asp-action="Index" class="btn btn-outline-primary">Klinik Ayarları</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Tanımlı Hizmetler</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.AdminServiceCount</div>
+                    <a asp-controller="Services" asp-action="Index" class="small text-decoration-none fw-medium">Hizmetleri Yönet &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Veteriner Hekimler</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.AdminVeterinarianCount</div>
+                    <a asp-controller="Veterinarians" asp-action="Index" class="small text-decoration-none fw-medium">Veterinerleri Yönet &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Kayıtlı Evcil Hayvan</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.AdminTotalPetCount</div>
+                    <span class="small text-muted">Sistemdeki toplam hasta kaydı</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Toplam Randevu</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.AdminTotalAppointmentCount</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <span class="badge text-bg-warning text-dark">Bekleyen: @Model.AdminPendingAppointmentCount</span>
+                        <span class="badge text-bg-primary">Onaylı: @Model.AdminApprovedAppointmentCount</span>
+                        <span class="badge text-bg-success">Tamamlanan: @Model.AdminCompletedAppointmentCount</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <a asp-controller="Clinic" asp-action="Index" class="card border-0 shadow-sm text-decoration-none text-dark vet-hover-card h-100">
+                <div class="card-body p-3">
+                    <div class="fw-bold mb-1">Klinik Bilgileri</div>
+                    <div class="text-muted small">Adres, telefon ve açılış/kapanış saatlerini düzenle</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a asp-controller="Services" asp-action="Index" class="card border-0 shadow-sm text-decoration-none text-dark vet-hover-card h-100">
+                <div class="card-body p-3">
+                    <div class="fw-bold mb-1">Hizmet Yönetimi</div>
+                    <div class="text-muted small">Yeni hizmet ekle, süre ve ücretleri güncelle</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a asp-controller="Veterinarians" asp-action="Index" class="card border-0 shadow-sm text-decoration-none text-dark vet-hover-card h-100">
+                <div class="card-body p-3">
+                    <div class="fw-bold mb-1">Veterinerler &amp; Mesai</div>
+                    <div class="text-muted small">Hekim hizmet eşleşmeleri ve çalışma saatleri</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a asp-controller="Appointments" asp-action="Index" class="card border-0 shadow-sm text-decoration-none text-dark vet-hover-card h-100">
+                <div class="card-body p-3">
+                    <div class="fw-bold mb-1">Randevu Yönetimi</div>
+                    <div class="text-muted small">Randevu taleplerini filtrele, onayla veya tamamla</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="fw-semibold">Son Randevular</span>
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.AdminRecentAppointments.Count == 0)
+            {
+                <div class="p-4 text-center text-muted">Henüz randevu kaydı bulunmamaktadır.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Hasta / Sahibi</th>
+                                <th>Veteriner</th>
+                                <th>Hizmet</th>
+                                <th class="text-center">Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var appt in Model.AdminRecentAppointments)
+                            {
+                                var badge = GetStatusBadge(appt.Status);
+                                <tr>
+                                    <td class="text-nowrap">@appt.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>
+                                        <span class="fw-medium">@appt.PetName</span>
+                                        <span class="text-muted small d-block">@appt.OwnerName</span>
+                                    </td>
+                                    <td>@appt.VeterinarianName</td>
+                                    <td>@appt.ServiceName</td>
+                                    <td class="text-center"><span class="@badge.CssClass">@badge.Text</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (Model.IsVeterinarian)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <span class="badge vet-badge-teal mb-1">Veteriner Hekim Paneli</span>
+            <h1 class="h3 fw-bold mb-1">Merhaba, @Model.UserDisplayName</h1>
+            <p class="text-muted mb-0">
+                @if (!string.IsNullOrWhiteSpace(Model.VeterinarianSpecialty))
+                {
+                    <span>@Model.VeterinarianSpecialty &middot; </span>
+                }
+                Size atanmış randevu ve muayene özeti.
+            </p>
+        </div>
+        <a asp-controller="Appointments" asp-action="Index" class="btn btn-primary">Randevuları Yönet</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Onay Bekleyen Talepler</div>
+                    <div class="display-6 fw-bold my-2 text-warning-emphasis">@Model.VetPendingCount</div>
+                    <a asp-controller="Appointments" asp-action="Index" asp-route-status="@AppointmentStatus.Pending" class="small text-decoration-none fw-medium">
+                        Bekleyenleri İncele &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Bugünkü Randevular</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.VetTodayCount</div>
+                    <span class="small text-muted">@DateTime.Today.ToString("dd.MM.yyyy") tarihli aktif randevular</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Yaklaşan Randevular</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.VetUpcomingCount</div>
+                    <a asp-controller="Appointments" asp-action="Index" class="small text-decoration-none fw-medium">
+                        Tüm Takvimi Aç &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="fw-semibold">Son Atanan Randevularınız</span>
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-primary">Randevuları Yönet</a>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.VetRecentAppointments.Count == 0)
+            {
+                <div class="p-4 text-center text-muted">Size atanmış randevu kaydı bulunmamaktadır.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Evcil Hayvan</th>
+                                <th>Hasta Sahibi</th>
+                                <th>Hizmet</th>
+                                <th class="text-center">Durum</th>
+                                <th>Muayene Notu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var appt in Model.VetRecentAppointments)
+                            {
+                                var badge = GetStatusBadge(appt.Status);
+                                <tr>
+                                    <td class="text-nowrap">@appt.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="fw-medium">@appt.PetName</td>
+                                    <td>@appt.OwnerName</td>
+                                    <td>@appt.ServiceName</td>
+                                    <td class="text-center"><span class="@badge.CssClass">@badge.Text</span></td>
+                                    <td class="text-muted small">@(string.IsNullOrWhiteSpace(appt.ExaminationNote) ? "-" : appt.ExaminationNote)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <span class="badge vet-badge-teal mb-1">Hasta Sahibi Paneli</span>
+            <h1 class="h3 fw-bold mb-1">Hoş geldiniz, @Model.UserDisplayName</h1>
+            <p class="text-muted mb-0">Dostlarınızın sağlık kayıtlarını, yaklaşan aşılarını ve randevularınızı buradan takip edin.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary">+ Yeni Randevu Al</a>
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-primary">Evcil Hayvanlarım</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Kayıtlı Evcil Hayvanlarım</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.CustomerPetCount</div>
+                    <div class="d-flex gap-3">
+                        <a asp-controller="Pets" asp-action="Index" class="small text-decoration-none fw-medium">Listeyi Gör &rarr;</a>
+                        <a asp-controller="Pets" asp-action="Create" class="small text-decoration-none fw-medium">+ Yeni Ekle</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Yaklaşan Randevularım</div>
+                    <div class="display-6 fw-bold my-2 vet-text-teal">@Model.CustomerUpcomingAppointments.Count</div>
+                    <div class="d-flex gap-3">
+                        <a asp-controller="Appointments" asp-action="Index" class="small text-decoration-none fw-medium">Randevularım &rarr;</a>
+                        <a asp-controller="Appointments" asp-action="Create" class="small text-decoration-none fw-medium">+ Randevu Al</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm vet-stat-card h-100">
+                <div class="card-body p-4">
+                    <div class="text-muted small fw-medium">Aşı Hatırlatmaları (30 Gün)</div>
+                    <div class="display-6 fw-bold my-2 @(Model.CustomerVaccinationAlerts.Any(a => a.IsOverdue) ? "text-danger" : "vet-text-teal")">
+                        @Model.CustomerVaccinationAlerts.Count
+                    </div>
+                    <span class="small text-muted">
+                        @(Model.CustomerVaccinationAlerts.Count == 0 ? "Gecikmiş veya yaklaşan aşı yok" : "Yaklaşan/gecikmiş aşı dozları")
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <span class="fw-semibold">Yaklaşan Randevularım</span>
+                    <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-primary">Tüm Randevularım</a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.CustomerUpcomingAppointments.Count == 0)
+                    {
+                        <div class="p-4 text-center text-muted">
+                            <p class="mb-2">Yaklaşan bir randevunuz bulunmamaktadır.</p>
+                            <a asp-controller="Appointments" asp-action="Create" class="btn btn-sm btn-primary">+ Yeni Randevu Oluştur</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tarih / Saat</th>
+                                        <th>Evcil Hayvan</th>
+                                        <th>Hizmet / Hekim</th>
+                                        <th class="text-center">Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var appt in Model.CustomerUpcomingAppointments)
+                                    {
+                                        var badge = GetStatusBadge(appt.Status);
+                                        <tr>
+                                            <td class="text-nowrap">@appt.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td class="fw-medium">@appt.PetName</td>
+                                            <td>
+                                                <div>@appt.ServiceName</div>
+                                                <div class="text-muted small">@appt.VeterinarianName</div>
+                                            </td>
+                                            <td class="text-center"><span class="@badge.CssClass">@badge.Text</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 fw-semibold">
+                    Aşı Takvimi Hatırlatmaları
+                </div>
+                <div class="card-body">
+                    @if (Model.CustomerVaccinationAlerts.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">
+                            Önümüzdeki 30 gün içinde tekrarlanması gereken veya süresi geçmiş bir aşı kaydı bulunmuyor.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var alert in Model.CustomerVaccinationAlerts)
+                            {
+                                <a asp-controller="Pets" asp-action="Details" asp-route-id="@alert.PetId"
+                                   class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-medium">@alert.PetName &mdash; @alert.VaccineName</div>
+                                        <div class="text-muted small">Sonraki Doz: @alert.NextDoseDate.ToString("dd.MM.yyyy")</div>
+                                    </div>
+                                    @if (alert.IsOverdue)
+                                    {
+                                        <span class="badge text-bg-danger">Gecikmiş (@Math.Abs(alert.DaysRemaining) gün)</span>
+                                    }
+                                    else if (alert.DaysRemaining == 0)
+                                    {
+                                        <span class="badge text-bg-warning text-dark">Bugün!</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-warning text-dark">@alert.DaysRemaining gün kaldı</span>
+                                    }
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
