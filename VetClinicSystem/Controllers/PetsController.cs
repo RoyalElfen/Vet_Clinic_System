@@ -7,42 +7,61 @@ using VetClinicSystem.ViewModels;
 
 namespace VetClinicSystem.Controllers;
 
-[Authorize(Roles = "Customer")]
-public class PetsController(
-    IPetService petService,
-    UserManager<ApplicationUser> userManager,
-    IWebHostEnvironment environment) : Controller
+[Authorize]
+public class PetsController : Controller
 {
-    private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    private static readonly string[] AllowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
     private const long MaxPhotoSizeBytes = 2 * 1024 * 1024;
     private const string PetUploadsUrlPrefix = "/uploads/pets/";
 
+    private readonly IPetService _petService;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IWebHostEnvironment _environment;
+
+    public PetsController(
+        IPetService petService,
+        UserManager<ApplicationUser> userManager,
+        IWebHostEnvironment environment)
+    {
+        _petService = petService;
+        _userManager = userManager;
+        _environment = environment;
+    }
+
     [HttpGet]
+    [Authorize(Roles = "Customer")]
     public async Task<IActionResult> Index()
     {
-        var ownerId = userManager.GetUserId(User);
+        var ownerId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return Challenge();
         }
 
-        var pets = await petService.GetPetsByOwnerAsync(ownerId);
+        var pets = await _petService.GetPetsByOwnerAsync(ownerId);
         return View(pets);
     }
 
     [HttpGet]
+    [Authorize(Roles = "Customer,Veterinarian,Admin")]
     public async Task<IActionResult> Details(int id)
     {
-        var ownerId = userManager.GetUserId(User);
-        if (string.IsNullOrWhiteSpace(ownerId))
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(currentUserId))
         {
             return Challenge();
         }
 
-        var pet = await petService.GetPetByIdAsync(id, ownerId);
-        if (pet is null)
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var pet = await _petService.GetPetByIdAsync(id);
+        if (pet == null)
         {
             return NotFound();
+        }
+
+        if (!isStaff && pet.OwnerId != currentUserId)
+        {
+            return Forbid();
         }
 
         var viewModel = new PetDetailsViewModel
@@ -59,6 +78,7 @@ public class PetsController(
     }
 
     [HttpGet]
+    [Authorize(Roles = "Customer")]
     public IActionResult Create()
     {
         var model = new PetFormViewModel
@@ -71,10 +91,11 @@ public class PetsController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(PetFormViewModel model)
     {
-        var ownerId = userManager.GetUserId(User);
+        var ownerId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return Challenge();
@@ -93,7 +114,7 @@ public class PetsController(
         }
 
         string? uploadedPhotoUrl = null;
-        if (model.PhotoFile is { Length: > 0 })
+        if (model.PhotoFile != null && model.PhotoFile.Length > 0)
         {
             uploadedPhotoUrl = await SavePhotoAsync(model.PhotoFile);
         }
@@ -108,7 +129,7 @@ public class PetsController(
             PhotoUrl = uploadedPhotoUrl
         };
 
-        var result = await petService.AddPetAsync(ownerId, pet);
+        var result = await _petService.AddPetAsync(ownerId, pet);
         if (!result.Success)
         {
             DeleteUploadedPhotoIfExists(uploadedPhotoUrl);
@@ -121,18 +142,24 @@ public class PetsController(
     }
 
     [HttpGet]
+    [Authorize(Roles = "Customer")]
     public async Task<IActionResult> Edit(int id)
     {
-        var ownerId = userManager.GetUserId(User);
+        var ownerId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return Challenge();
         }
 
-        var pet = await petService.GetPetByIdAsync(id, ownerId);
-        if (pet is null)
+        var pet = await _petService.GetPetByIdAsync(id);
+        if (pet == null)
         {
             return NotFound();
+        }
+
+        if (pet.OwnerId != ownerId)
+        {
+            return Forbid();
         }
 
         var model = new PetFormViewModel
@@ -150,6 +177,7 @@ public class PetsController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, PetFormViewModel model)
     {
@@ -158,16 +186,21 @@ public class PetsController(
             return BadRequest();
         }
 
-        var ownerId = userManager.GetUserId(User);
+        var ownerId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return Challenge();
         }
 
-        var existingPet = await petService.GetPetByIdAsync(id, ownerId);
-        if (existingPet is null)
+        var existingPet = await _petService.GetPetByIdAsync(id);
+        if (existingPet == null)
         {
             return NotFound();
+        }
+
+        if (existingPet.OwnerId != ownerId)
+        {
+            return Forbid();
         }
 
         model.ExistingPhotoUrl = existingPet.PhotoUrl;
@@ -187,7 +220,7 @@ public class PetsController(
         string? newlyUploadedPhotoUrl = null;
         var finalPhotoUrl = existingPet.PhotoUrl;
 
-        if (model.PhotoFile is { Length: > 0 })
+        if (model.PhotoFile != null && model.PhotoFile.Length > 0)
         {
             newlyUploadedPhotoUrl = await SavePhotoAsync(model.PhotoFile);
             finalPhotoUrl = newlyUploadedPhotoUrl;
@@ -204,7 +237,7 @@ public class PetsController(
             PhotoUrl = finalPhotoUrl
         };
 
-        var result = await petService.UpdatePetAsync(ownerId, pet);
+        var result = await _petService.UpdatePetAsync(ownerId, pet);
         if (!result.Success)
         {
             DeleteUploadedPhotoIfExists(newlyUploadedPhotoUrl);
@@ -212,7 +245,7 @@ public class PetsController(
             return View(model);
         }
 
-        if (newlyUploadedPhotoUrl is not null && !string.Equals(existingPet.PhotoUrl, newlyUploadedPhotoUrl, StringComparison.OrdinalIgnoreCase))
+        if (newlyUploadedPhotoUrl != null && !string.Equals(existingPet.PhotoUrl, newlyUploadedPhotoUrl, StringComparison.OrdinalIgnoreCase))
         {
             DeleteUploadedPhotoIfExists(existingPet.PhotoUrl);
         }
@@ -222,22 +255,28 @@ public class PetsController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var ownerId = userManager.GetUserId(User);
+        var ownerId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return Challenge();
         }
 
-        var existingPet = await petService.GetPetByIdAsync(id, ownerId);
-        if (existingPet is null)
+        var existingPet = await _petService.GetPetByIdAsync(id);
+        if (existingPet == null)
         {
             return NotFound();
         }
 
-        var result = await petService.DeletePetAsync(id, ownerId);
+        if (existingPet.OwnerId != ownerId)
+        {
+            return Forbid();
+        }
+
+        var result = await _petService.DeletePetAsync(id, ownerId);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;
@@ -250,20 +289,27 @@ public class PetsController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Customer,Veterinarian,Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddVaccination(
         [Bind(Prefix = "NewVaccination")] VaccinationCreateViewModel model)
     {
-        var ownerId = userManager.GetUserId(User);
-        if (string.IsNullOrWhiteSpace(ownerId))
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(currentUserId))
         {
             return Challenge();
         }
 
-        var pet = await petService.GetPetByIdAsync(model.PetId, ownerId);
-        if (pet is null)
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var pet = await _petService.GetPetByIdAsync(model.PetId);
+        if (pet == null)
         {
             return NotFound();
+        }
+
+        if (!isStaff && pet.OwnerId != currentUserId)
+        {
+            return Forbid();
         }
 
         if (model.NextDoseDate.HasValue && model.NextDoseDate.Value < model.AdministeredDate)
@@ -293,7 +339,8 @@ public class PetsController(
             Notes = model.Notes
         };
 
-        var result = await petService.AddVaccinationRecordAsync(record, ownerId);
+        var ownerCheckId = isStaff ? null : currentUserId;
+        var result = await _petService.AddVaccinationRecordAsync(record, ownerCheckId);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;
@@ -310,23 +357,132 @@ public class PetsController(
         return RedirectToAction(nameof(Details), new { id = model.PetId });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteVaccination(int recordId, int petId)
+    [HttpGet]
+    [Authorize(Roles = "Customer,Veterinarian,Admin")]
+    public async Task<IActionResult> EditVaccination(int id)
     {
-        var ownerId = userManager.GetUserId(User);
-        if (string.IsNullOrWhiteSpace(ownerId))
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(currentUserId))
         {
             return Challenge();
         }
 
-        var pet = await petService.GetPetByIdAsync(petId, ownerId);
-        if (pet is null || !pet.VaccinationRecords.Any(v => v.Id == recordId))
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var existingRecord = await _petService.GetVaccinationRecordByIdAsync(id);
+        if (existingRecord == null || existingRecord.Pet == null)
         {
             return NotFound();
         }
 
-        var result = await petService.DeleteVaccinationRecordAsync(recordId, ownerId);
+        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        {
+            return Forbid();
+        }
+
+        var model = new VaccinationEditViewModel
+        {
+            Id = existingRecord.Id,
+            PetId = existingRecord.PetId,
+            PetName = existingRecord.Pet.Name,
+            VaccineName = existingRecord.VaccineName,
+            AdministeredDate = existingRecord.AdministeredDate,
+            NextDoseDate = existingRecord.NextDoseDate,
+            Notes = existingRecord.Notes
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Customer,Veterinarian,Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditVaccination(int id, VaccinationEditViewModel model)
+    {
+        if (id != model.Id)
+        {
+            return BadRequest();
+        }
+
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return Challenge();
+        }
+
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var existingRecord = await _petService.GetVaccinationRecordByIdAsync(id);
+        if (existingRecord == null || existingRecord.Pet == null)
+        {
+            return NotFound();
+        }
+
+        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        {
+            return Forbid();
+        }
+
+        model.PetId = existingRecord.PetId;
+        model.PetName = existingRecord.Pet.Name;
+
+        if (model.NextDoseDate.HasValue && model.NextDoseDate.Value < model.AdministeredDate)
+        {
+            ModelState.AddModelError(
+                nameof(model.NextDoseDate),
+                "Sonraki doz tarihi uygulama tarihinden önce olamaz.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var updatedRecord = new VaccinationRecord
+        {
+            Id = model.Id,
+            PetId = existingRecord.PetId,
+            VaccineName = model.VaccineName,
+            AdministeredDate = model.AdministeredDate,
+            NextDoseDate = model.NextDoseDate,
+            Notes = model.Notes
+        };
+
+        var ownerCheckId = isStaff ? null : currentUserId;
+        var result = await _petService.UpdateVaccinationRecordAsync(updatedRecord, ownerCheckId);
+        if (!result.Success)
+        {
+            TempData["Error"] = result.Message;
+            return View(model);
+        }
+
+        TempData["Success"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id = existingRecord.PetId });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Customer,Veterinarian,Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteVaccination(int recordId, int petId)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return Challenge();
+        }
+
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var existingRecord = await _petService.GetVaccinationRecordByIdAsync(recordId);
+        if (existingRecord == null || existingRecord.Pet == null || existingRecord.PetId != petId)
+        {
+            return NotFound();
+        }
+
+        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        {
+            return Forbid();
+        }
+
+        var ownerCheckId = isStaff ? null : currentUserId;
+        var result = await _petService.DeleteVaccinationRecordAsync(recordId, ownerCheckId);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;
@@ -341,7 +497,7 @@ public class PetsController(
 
     private void ValidatePhotoFile(IFormFile? photoFile)
     {
-        if (photoFile is null || photoFile.Length == 0)
+        if (photoFile == null || photoFile.Length == 0)
         {
             return;
         }
@@ -364,7 +520,7 @@ public class PetsController(
 
     private async Task<string> SavePhotoAsync(IFormFile photoFile)
     {
-        var uploadsDir = Path.Combine(environment.WebRootPath, "uploads", "pets");
+        var uploadsDir = Path.Combine(_environment.WebRootPath, "uploads", "pets");
         Directory.CreateDirectory(uploadsDir);
 
         var extension = Path.GetExtension(photoFile.FileName).ToLowerInvariant();
@@ -391,7 +547,7 @@ public class PetsController(
             return;
         }
 
-        var fullPath = Path.Combine(environment.WebRootPath, "uploads", "pets", fileName);
+        var fullPath = Path.Combine(_environment.WebRootPath, "uploads", "pets", fileName);
         if (System.IO.File.Exists(fullPath))
         {
             System.IO.File.Delete(fullPath);

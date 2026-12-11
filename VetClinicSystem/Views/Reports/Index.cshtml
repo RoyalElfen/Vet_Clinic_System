@@ -1,0 +1,342 @@
+@model IReadOnlyList<Service>
+
+@{
+    ViewData["Title"] = "Raporlar (REST API)";
+    var nextWeekday = DateTime.Today.AddDays(1);
+    while (nextWeekday.DayOfWeek == DayOfWeek.Saturday || nextWeekday.DayOfWeek == DayOfWeek.Sunday)
+    {
+        nextWeekday = nextWeekday.AddDays(1);
+    }
+    var defaultQueryDate = DateOnly.FromDateTime(nextWeekday).ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge vet-badge-teal mb-1">RESTful Web API Entegrasyonu</span>
+        <h1 class="h3 fw-bold mb-1">Klinik Raporları ve Müsaitlik Sorgulama</h1>
+        <p class="text-muted mb-0">
+            Bu ekrandaki veriler doğrudan <code>/api/clinic/*</code> REST API uçlarından JavaScript <code>fetch</code> ile çekilmektedir.
+        </p>
+    </div>
+</div>
+
+<!-- 1. Kart: Hizmet Bazlı Randevu ve Ciro Raporu -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="fw-bold">1. Hizmet Bazlı Randevu ve Ciro Raporu</span>
+            <code class="ms-2 small">GET /api/clinic/reports/services</code>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        <form id="revenueFilterForm" class="row g-3 align-items-end mb-4">
+            <div class="col-sm-4">
+                <label for="reportStartDate" class="form-label small fw-medium">Başlangıç Tarihi (Opsiyonel)</label>
+                <input type="date" id="reportStartDate" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+                <label for="reportEndDate" class="form-label small fw-medium">Bitiş Tarihi (Opsiyonel)</label>
+                <input type="date" id="reportEndDate" class="form-control" />
+            </div>
+            <div class="col-sm-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Raporu Getir</button>
+                <button type="button" id="resetRevenueFilterBtn" class="btn btn-outline-secondary">Sıfırla</button>
+            </div>
+        </form>
+
+        <div id="revenueErrorBox" class="alert alert-danger d-none" role="alert"></div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th class="text-center">Toplam Randevu</th>
+                        <th class="text-center">Tamamlanan Randevu</th>
+                        <th class="text-end">Tamamlanan Ciro (₺)</th>
+                    </tr>
+                </thead>
+                <tbody id="revenueTableBody">
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Rapor verileri yükleniyor...</td>
+                    </tr>
+                </tbody>
+                <tfoot class="table-light fw-bold" id="revenueTableFooter"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Kart: Tarih ve Hizmete Göre Müsait Hekim Sorgulama -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="fw-bold">2. Tarih ve Hizmete Göre Müsait Hekim Sorgulama</span>
+            <code class="ms-2 small">GET /api/clinic/available-vets</code>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        <form id="availableVetsForm" class="row g-3 align-items-end mb-4">
+            <div class="col-sm-5">
+                <label for="queryServiceId" class="form-label small fw-medium">Hizmet Seçiniz</label>
+                <select id="queryServiceId" class="form-select">
+                    @if (Model.Count == 0)
+                    {
+                        <option value="">-- Kayıtlı hizmet yok --</option>
+                    }
+                    else
+                    {
+                        @foreach (var service in Model)
+                        {
+                            <option value="@service.Id">@service.Name (@service.DurationMinutes dk - @service.Price.ToString("N2") ₺)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <label for="queryDate" class="form-label small fw-medium">Tarih</label>
+                <input type="date" id="queryDate" class="form-control" value="@defaultQueryDate" />
+            </div>
+            <div class="col-sm-3">
+                <button type="submit" class="btn btn-primary w-100">Müsait Hekimleri Sorgula</button>
+            </div>
+        </form>
+
+        <div id="availableVetsErrorBox" class="alert alert-danger d-none" role="alert"></div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Veteriner Hekim</th>
+                        <th>Uzmanlık</th>
+                        <th class="text-center">Uygun Slot Sayısı</th>
+                        <th>Müsait Saat Dilimleri</th>
+                    </tr>
+                </thead>
+                <tbody id="availableVetsTableBody">
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Sorgulama sonuçları burada görüntülenecektir.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const currencyFormatter = new Intl.NumberFormat('tr-TR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            // 1. Hizmet Bazlı Randevu ve Ciro Raporu
+            const revenueForm = document.getElementById('revenueFilterForm');
+            const startDateInput = document.getElementById('reportStartDate');
+            const endDateInput = document.getElementById('reportEndDate');
+            const resetRevenueBtn = document.getElementById('resetRevenueFilterBtn');
+            const revenueErrorBox = document.getElementById('revenueErrorBox');
+            const revenueTableBody = document.getElementById('revenueTableBody');
+            const revenueTableFooter = document.getElementById('revenueTableFooter');
+
+            async function loadServiceRevenueReport() {
+                revenueErrorBox.classList.add('d-none');
+                revenueErrorBox.textContent = '';
+                revenueTableFooter.innerHTML = '';
+                revenueTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Yükleniyor...</td></tr>';
+
+                const params = new URLSearchParams();
+                if (startDateInput.value) params.append('startDate', startDateInput.value);
+                if (endDateInput.value) params.append('endDate', endDateInput.value);
+
+                const url = params.toString()
+                    ? `/api/clinic/reports/services?${params.toString()}`
+                    : '/api/clinic/reports/services';
+
+                try {
+                    const response = await fetch(url, { credentials: 'same-origin' });
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        revenueErrorBox.textContent = data && data.message ? data.message : 'Rapor alınırken bir hata oluştu.';
+                        revenueErrorBox.classList.remove('d-none');
+                        revenueTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Veri gösterilemiyor.</td></tr>';
+                        return;
+                    }
+
+                    if (!Array.isArray(data) || data.length === 0) {
+                        revenueTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Kayıtlı hizmet verisi bulunamadı.</td></tr>';
+                        return;
+                    }
+
+                    revenueTableBody.innerHTML = '';
+                    let sumTotalAppointments = 0;
+                    let sumCompletedAppointments = 0;
+                    let sumRevenue = 0;
+
+                    for (const row of data) {
+                        sumTotalAppointments += Number(row.totalAppointments || 0);
+                        sumCompletedAppointments += Number(row.completedAppointments || 0);
+                        sumRevenue += Number(row.totalRevenue || 0);
+
+                        const tr = document.createElement('tr');
+
+                        const tdName = document.createElement('td');
+                        tdName.className = 'fw-medium';
+                        tdName.textContent = row.serviceName;
+
+                        const tdTotal = document.createElement('td');
+                        tdTotal.className = 'text-center';
+                        tdTotal.textContent = String(row.totalAppointments);
+
+                        const tdCompleted = document.createElement('td');
+                        tdCompleted.className = 'text-center';
+                        tdCompleted.textContent = String(row.completedAppointments);
+
+                        const tdRevenue = document.createElement('td');
+                        tdRevenue.className = 'text-end fw-semibold vet-text-teal';
+                        tdRevenue.textContent = `${currencyFormatter.format(Number(row.totalRevenue || 0))} ₺`;
+
+                        tr.appendChild(tdName);
+                        tr.appendChild(tdTotal);
+                        tr.appendChild(tdCompleted);
+                        tr.appendChild(tdRevenue);
+                        revenueTableBody.appendChild(tr);
+                    }
+
+                    const footerTr = document.createElement('tr');
+                    const fLabel = document.createElement('td');
+                    fLabel.textContent = 'Genel Toplam';
+
+                    const fTotal = document.createElement('td');
+                    fTotal.className = 'text-center';
+                    fTotal.textContent = String(sumTotalAppointments);
+
+                    const fCompleted = document.createElement('td');
+                    fCompleted.className = 'text-center';
+                    fCompleted.textContent = String(sumCompletedAppointments);
+
+                    const fRevenue = document.createElement('td');
+                    fRevenue.className = 'text-end vet-text-teal';
+                    fRevenue.textContent = `${currencyFormatter.format(sumRevenue)} ₺`;
+
+                    footerTr.appendChild(fLabel);
+                    footerTr.appendChild(fTotal);
+                    footerTr.appendChild(fCompleted);
+                    footerTr.appendChild(fRevenue);
+                    revenueTableFooter.appendChild(footerTr);
+                } catch {
+                    revenueErrorBox.textContent = 'REST API sunucusuna bağlanırken bir hata oluştu.';
+                    revenueErrorBox.classList.remove('d-none');
+                }
+            }
+
+            revenueForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                loadServiceRevenueReport();
+            });
+
+            resetRevenueBtn.addEventListener('click', function () {
+                startDateInput.value = '';
+                endDateInput.value = '';
+                loadServiceRevenueReport();
+            });
+
+            // 2. Tarih ve Hizmete Göre Müsait Hekim Sorgulama
+            const availableVetsForm = document.getElementById('availableVetsForm');
+            const queryServiceSelect = document.getElementById('queryServiceId');
+            const queryDateInput = document.getElementById('queryDate');
+            const availableVetsErrorBox = document.getElementById('availableVetsErrorBox');
+            const availableVetsTableBody = document.getElementById('availableVetsTableBody');
+
+            async function loadAvailableVets() {
+                availableVetsErrorBox.classList.add('d-none');
+                availableVetsErrorBox.textContent = '';
+
+                if (!queryServiceSelect.value) {
+                    availableVetsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Lütfen bir hizmet seçiniz.</td></tr>';
+                    return;
+                }
+
+                availableVetsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Müsait hekimler sorgulanıyor...</td></tr>';
+
+                const params = new URLSearchParams({
+                    serviceId: queryServiceSelect.value,
+                    date: queryDateInput.value
+                });
+
+                try {
+                    const response = await fetch(`/api/clinic/available-vets?${params.toString()}`, { credentials: 'same-origin' });
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        availableVetsErrorBox.textContent = data && data.message ? data.message : 'Sorgulama sırasında hata oluştu.';
+                        availableVetsErrorBox.classList.remove('d-none');
+                        availableVetsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Sonuç alınamadı.</td></tr>';
+                        return;
+                    }
+
+                    if (!Array.isArray(data) || data.length === 0) {
+                        availableVetsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Seçilen tarih ve hizmet için müsait saat dilimi olan veteriner hekim bulunamadı.</td></tr>';
+                        return;
+                    }
+
+                    availableVetsTableBody.innerHTML = '';
+
+                    for (const vet of data) {
+                        const tr = document.createElement('tr');
+
+                        const tdName = document.createElement('td');
+                        tdName.className = 'fw-medium text-nowrap';
+                        tdName.textContent = vet.fullName;
+
+                        const tdSpec = document.createElement('td');
+                        tdSpec.textContent = vet.specialty;
+
+                        const slots = Array.isArray(vet.availableSlots) ? vet.availableSlots : [];
+
+                        const tdCount = document.createElement('td');
+                        tdCount.className = 'text-center';
+                        const countBadge = document.createElement('span');
+                        countBadge.className = 'badge vet-badge-teal';
+                        countBadge.textContent = `${slots.length} slot`;
+                        tdCount.appendChild(countBadge);
+
+                        const tdSlots = document.createElement('td');
+                        const slotWrap = document.createElement('div');
+                        slotWrap.className = 'd-flex flex-wrap gap-1';
+                        for (const slot of slots) {
+                            const badge = document.createElement('span');
+                            badge.className = 'badge text-bg-light border';
+                            badge.textContent = `${slot.startTime} - ${slot.endTime}`;
+                            slotWrap.appendChild(badge);
+                        }
+                        tdSlots.appendChild(slotWrap);
+
+                        tr.appendChild(tdName);
+                        tr.appendChild(tdSpec);
+                        tr.appendChild(tdCount);
+                        tr.appendChild(tdSlots);
+                        availableVetsTableBody.appendChild(tr);
+                    }
+                } catch {
+                    availableVetsErrorBox.textContent = 'REST API sunucusuna bağlanırken bir hata oluştu.';
+                    availableVetsErrorBox.classList.remove('d-none');
+                }
+            }
+
+            availableVetsForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                loadAvailableVets();
+            });
+
+            // Sayfa açılışında her iki API sorgusunu da otomatik çalıştır
+            loadServiceRevenueReport();
+            if (queryServiceSelect.value) {
+                loadAvailableVets();
+            }
+        });
+    </script>
+}

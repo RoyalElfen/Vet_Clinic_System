@@ -14,7 +14,7 @@ public static class DbInitializer
 
         await context.Database.MigrateAsync();
 
-        string[] roles = ["Admin", "Veterinarian", "Customer"];
+        string[] roles = new[] { "Admin", "Veterinarian", "Customer" };
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
@@ -23,6 +23,22 @@ public static class DbInitializer
             }
         }
 
+        // Şartnamede zorunlu tutulan Sakarya Üniversitesi öğrenci Admin hesapları
+        await EnsureUserAsync(
+            userManager,
+            email: "g231210033@sakarya.edu.tr",
+            fullName: "Yunus Emre Kurnalı",
+            password: "sau",
+            role: "Admin");
+
+        await EnsureUserAsync(
+            userManager,
+            email: "b241210552@sakarya.edu.tr",
+            fullName: "Hasan Yahya Araboğa",
+            password: "sau",
+            role: "Admin");
+
+        // Ek örnek test hesapları
         await EnsureUserAsync(
             userManager,
             email: "admin@vetclinic.com",
@@ -52,7 +68,7 @@ public static class DbInitializer
             role: "Customer");
 
         var clinic = await context.Clinics.FirstOrDefaultAsync();
-        if (clinic is null)
+        if (clinic == null)
         {
             clinic = new Clinic
             {
@@ -71,7 +87,7 @@ public static class DbInitializer
         {
             var services = new List<Service>
             {
-                new()
+                new Service
                 {
                     Name = "Genel Muayene",
                     Description = "Kapsamlı fiziksel muayene, ateş ölçümü ve genel sağlık değerlendirmesi.",
@@ -79,7 +95,7 @@ public static class DbInitializer
                     Price = 750.00m,
                     ClinicId = clinic.Id
                 },
-                new()
+                new Service
                 {
                     Name = "Aşı Uygulaması",
                     Description = "Kuduz, karma, lösemi ve iç-dış parazit aşı uygulamaları.",
@@ -87,7 +103,7 @@ public static class DbInitializer
                     Price = 600.00m,
                     ClinicId = clinic.Id
                 },
-                new()
+                new Service
                 {
                     Name = "Kısırlaştırma",
                     Description = "Anestezi altında steril ameliyathane ortamında kısırlaştırma operasyonu.",
@@ -95,7 +111,7 @@ public static class DbInitializer
                     Price = 3500.00m,
                     ClinicId = clinic.Id
                 },
-                new()
+                new Service
                 {
                     Name = "Tırnak ve Bakım",
                     Description = "Tırnak kesimi, kulak temizliği ve genel hijyen bakımı.",
@@ -120,14 +136,24 @@ public static class DbInitializer
             var kisirlastirma = allServices.FirstOrDefault(s => s.Name == "Kısırlaştırma");
             var tirnakBakim = allServices.FirstOrDefault(s => s.Name == "Tırnak ve Bakım");
 
-            DayOfWeek[] weekdays =
-            [
+            var drAyseServices = new List<Service>();
+            if (genelMuayene != null) drAyseServices.Add(genelMuayene);
+            if (asiUygulamasi != null) drAyseServices.Add(asiUygulamasi);
+            if (tirnakBakim != null) drAyseServices.Add(tirnakBakim);
+
+            var drMehmetServices = new List<Service>();
+            if (genelMuayene != null) drMehmetServices.Add(genelMuayene);
+            if (asiUygulamasi != null) drMehmetServices.Add(asiUygulamasi);
+            if (kisirlastirma != null) drMehmetServices.Add(kisirlastirma);
+
+            DayOfWeek[] weekdays = new[]
+            {
                 DayOfWeek.Monday,
                 DayOfWeek.Tuesday,
                 DayOfWeek.Wednesday,
                 DayOfWeek.Thursday,
                 DayOfWeek.Friday
-            ];
+            };
 
             var drAyse = new Veterinarian
             {
@@ -135,9 +161,7 @@ public static class DbInitializer
                 Specialty = "İç Hastalıkları ve Aşılama",
                 ClinicId = clinic.Id,
                 UserId = drAyseUser.Id,
-                Services = new[] { genelMuayene, asiUygulamasi, tirnakBakim }
-                    .OfType<Service>()
-                    .ToList(),
+                Services = drAyseServices,
                 Availabilities = weekdays.Select(day => new VeterinarianAvailability
                 {
                     DayOfWeek = day,
@@ -152,9 +176,7 @@ public static class DbInitializer
                 Specialty = "Cerrahi ve Ortopedi",
                 ClinicId = clinic.Id,
                 UserId = drMehmetUser.Id,
-                Services = new[] { genelMuayene, asiUygulamasi, kisirlastirma }
-                    .OfType<Service>()
-                    .ToList(),
+                Services = drMehmetServices,
                 Availabilities = weekdays.Select(day => new VeterinarianAvailability
                 {
                     DayOfWeek = day,
@@ -177,8 +199,8 @@ public static class DbInitializer
                 BirthDate = new DateOnly(2023, 5, 14),
                 WeightKg = 4.2,
                 OwnerId = customerUser.Id,
-                VaccinationRecords =
-                [
+                VaccinationRecords = new List<VaccinationRecord>
+                {
                     new VaccinationRecord
                     {
                         VaccineName = "Karma Aşı (FVRCP)",
@@ -186,7 +208,7 @@ public static class DbInitializer
                         NextDoseDate = new DateOnly(2027, 6, 15),
                         Notes = "Yıllık rutin karma aşı uygulandı, genel durumu iyi."
                     }
-                ]
+                }
             };
 
             context.Pets.Add(pet);
@@ -202,7 +224,7 @@ public static class DbInitializer
         string role)
     {
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null)
+        if (user == null)
         {
             user = new ApplicationUser
             {

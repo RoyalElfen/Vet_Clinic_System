@@ -7,45 +7,58 @@ using VetClinicSystem.ViewModels;
 
 namespace VetClinicSystem.Controllers;
 
-public class HomeController(
-    IClinicService clinicService,
-    IPetService petService,
-    IAppointmentService appointmentService,
-    UserManager<ApplicationUser> userManager) : Controller
+public class HomeController : Controller
 {
+    private readonly IClinicService _clinicService;
+    private readonly IPetService _petService;
+    private readonly IAppointmentService _appointmentService;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public HomeController(
+        IClinicService clinicService,
+        IPetService petService,
+        IAppointmentService appointmentService,
+        UserManager<ApplicationUser> userManager)
+    {
+        _clinicService = clinicService;
+        _petService = petService;
+        _appointmentService = appointmentService;
+        _userManager = userManager;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var clinic = await clinicService.GetClinicAsync();
+        var clinic = await _clinicService.GetClinicAsync();
         var model = new HomeDashboardViewModel
         {
             Clinic = clinic
         };
 
-        if (User.Identity?.IsAuthenticated != true)
+        if (User.Identity == null || !User.Identity.IsAuthenticated)
         {
-            model.Services = await clinicService.GetServicesAsync(clinic?.Id);
-            model.Veterinarians = await clinicService.GetVeterinariansAsync();
+            model.Services = await _clinicService.GetServicesAsync(clinic?.Id);
+            model.Veterinarians = await _clinicService.GetVeterinariansAsync();
             return View(model);
         }
 
         model.IsAuthenticated = true;
-        var currentUser = await userManager.GetUserAsync(User);
-        var userId = currentUser?.Id ?? userManager.GetUserId(User) ?? string.Empty;
-        model.UserDisplayName = !string.IsNullOrWhiteSpace(currentUser?.FullName)
+        var currentUser = await _userManager.GetUserAsync(User);
+        var userId = currentUser?.Id ?? _userManager.GetUserId(User) ?? string.Empty;
+        model.UserDisplayName = currentUser != null && !string.IsNullOrWhiteSpace(currentUser.FullName)
             ? currentUser.FullName
-            : User.Identity?.Name ?? "Kullanıcı";
+            : (User.Identity.Name ?? "Kullanıcı");
 
         if (User.IsInRole("Admin"))
         {
             model.IsAdmin = true;
-            var services = await clinicService.GetServicesAsync(clinic?.Id);
-            var veterinarians = await clinicService.GetVeterinariansAsync();
-            var allAppointments = await appointmentService.GetAllAppointmentsAsync();
+            var services = await _clinicService.GetServicesAsync(clinic?.Id);
+            var veterinarians = await _clinicService.GetVeterinariansAsync();
+            var allAppointments = await _appointmentService.GetAllAppointmentsAsync();
 
             model.AdminServiceCount = services.Count;
             model.AdminVeterinarianCount = veterinarians.Count;
-            model.AdminTotalPetCount = await petService.GetTotalPetCountAsync();
+            model.AdminTotalPetCount = await _petService.GetTotalPetCountAsync();
             model.AdminTotalAppointmentCount = allAppointments.Count;
             model.AdminPendingAppointmentCount = allAppointments.Count(a => a.Status == AppointmentStatus.Pending);
             model.AdminApprovedAppointmentCount = allAppointments.Count(a => a.Status == AppointmentStatus.Approved);
@@ -55,10 +68,10 @@ public class HomeController(
         else if (User.IsInRole("Veterinarian"))
         {
             model.IsVeterinarian = true;
-            var vetProfile = await clinicService.GetVeterinarianByUserIdAsync(userId);
+            var vetProfile = await _clinicService.GetVeterinarianByUserIdAsync(userId);
             model.VeterinarianSpecialty = vetProfile?.Specialty;
 
-            var vetAppointments = await appointmentService.GetAppointmentsByVeterinarianUserIdAsync(userId);
+            var vetAppointments = await _appointmentService.GetAppointmentsByVeterinarianUserIdAsync(userId);
             var today = DateOnly.FromDateTime(DateTime.Today);
             var now = DateTime.Now;
 
@@ -74,8 +87,8 @@ public class HomeController(
         else
         {
             model.IsCustomer = true;
-            var pets = await petService.GetPetsByOwnerAsync(userId);
-            var appointments = await appointmentService.GetAppointmentsByOwnerAsync(userId);
+            var pets = await _petService.GetPetsByOwnerAsync(userId);
+            var appointments = await _appointmentService.GetAppointmentsByOwnerAsync(userId);
             var now = DateTime.Now;
             var today = DateOnly.FromDateTime(DateTime.Today);
 

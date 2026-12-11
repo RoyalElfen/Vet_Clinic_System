@@ -6,14 +6,27 @@ using VetClinicSystem.Models;
 
 namespace VetClinicSystem.Areas.Identity.Pages.Account;
 
-public class RegisterModel(
-    UserManager<ApplicationUser> userManager,
-    SignInManager<ApplicationUser> signInManager,
-    RoleManager<IdentityRole> roleManager,
-    ILogger<RegisterModel> logger) : PageModel
+public class RegisterModel : PageModel
 {
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ILogger<RegisterModel> _logger;
+
+    public RegisterModel(
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        RoleManager<IdentityRole> roleManager,
+        ILogger<RegisterModel> logger)
+    {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _roleManager = roleManager;
+        _logger = logger;
+    }
+
     [BindProperty]
-    public InputModel Input { get; set; } = new();
+    public InputModel Input { get; set; } = new InputModel();
 
     public string? ReturnUrl { get; set; }
 
@@ -30,7 +43,7 @@ public class RegisterModel(
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Şifre alanı zorunludur.")]
-        [StringLength(100, MinimumLength = 6, ErrorMessage = "{0} en az {2}, en fazla {1} karakter olmalıdır.")]
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "{0} en az {2}, en fazla {1} karakter olmalıdır.")]
         [DataType(DataType.Password)]
         [Display(Name = "Şifre")]
         public string Password { get; set; } = string.Empty;
@@ -67,18 +80,18 @@ public class RegisterModel(
             CreatedAt = DateTime.UtcNow
         };
 
-        var result = await userManager.CreateAsync(user, Input.Password);
+        var result = await _userManager.CreateAsync(user, Input.Password);
         if (result.Succeeded)
         {
-            logger.LogInformation("Yeni kullanıcı hesabı oluşturuldu: {Email}", email);
+            _logger.LogInformation("Yeni kullanıcı hesabı oluşturuldu: {Email}", email);
 
-            if (!await roleManager.RoleExistsAsync("Customer"))
+            if (!await _roleManager.RoleExistsAsync("Customer"))
             {
-                await roleManager.CreateAsync(new IdentityRole("Customer"));
+                await _roleManager.CreateAsync(new IdentityRole("Customer"));
             }
 
-            await userManager.AddToRoleAsync(user, "Customer");
-            await signInManager.SignInAsync(user, isPersistent: false);
+            await _userManager.AddToRoleAsync(user, "Customer");
+            await _signInManager.SignInAsync(user, isPersistent: false);
 
             TempData["Success"] = $"Hoş geldiniz, {user.FullName}! Kaydınız başarıyla tamamlandı.";
             return LocalRedirect(returnUrl);
@@ -93,15 +106,19 @@ public class RegisterModel(
         return Page();
     }
 
-    private static string TranslateIdentityError(IdentityError error) => error.Code switch
+    private static string TranslateIdentityError(IdentityError error)
     {
-        "DuplicateUserName" or "DuplicateEmail" => "Bu e-posta adresiyle kayıtlı bir hesap zaten bulunmaktadır.",
-        "InvalidEmail" => "Geçersiz e-posta adresi formatı.",
-        "PasswordTooShort" => "Şifre en az 6 karakter uzunluğunda olmalıdır.",
-        "PasswordRequiresNonAlphanumeric" => "Şifre en az bir özel karakter (örn. !, @, #, .) içermelidir.",
-        "PasswordRequiresDigit" => "Şifre en az bir rakam (0-9) içermelidir.",
-        "PasswordRequiresLower" => "Şifre en az bir küçük harf (a-z) içermelidir.",
-        "PasswordRequiresUpper" => "Şifre en az bir büyük harf (A-Z) içermelidir.",
-        _ => error.Description
-    };
+        switch (error.Code)
+        {
+            case "DuplicateUserName":
+            case "DuplicateEmail":
+                return "Bu e-posta adresiyle kayıtlı bir hesap zaten bulunmaktadır.";
+            case "InvalidEmail":
+                return "Geçersiz e-posta adresi formatı.";
+            case "PasswordTooShort":
+                return "Şifre en az 3 karakter uzunluğunda olmalıdır.";
+            default:
+                return error.Description;
+        }
+    }
 }

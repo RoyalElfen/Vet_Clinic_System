@@ -7,22 +7,29 @@ using VetClinicSystem.ViewModels;
 namespace VetClinicSystem.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class ServicesController(IClinicService clinicService) : Controller
+public class ServicesController : Controller
 {
+    private readonly IClinicService _clinicService;
+
+    public ServicesController(IClinicService clinicService)
+    {
+        _clinicService = clinicService;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var services = await clinicService.GetServicesAsync();
+        var services = await _clinicService.GetServicesAsync();
         return View(services);
     }
 
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        var clinic = await clinicService.GetClinicAsync();
+        var clinic = await _clinicService.GetClinicAsync();
         var model = new ServiceFormViewModel
         {
-            ClinicId = clinic?.Id ?? 0,
+            ClinicId = clinic != null ? clinic.Id : 0,
             DurationMinutes = 30
         };
 
@@ -47,7 +54,7 @@ public class ServicesController(IClinicService clinicService) : Controller
             Price = model.Price
         };
 
-        var result = await clinicService.AddServiceAsync(service);
+        var result = await _clinicService.AddServiceAsync(service);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;
@@ -61,8 +68,8 @@ public class ServicesController(IClinicService clinicService) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var service = await clinicService.GetServiceByIdAsync(id);
-        if (service is null)
+        var service = await _clinicService.GetServiceByIdAsync(id);
+        if (service == null)
         {
             TempData["Error"] = "Düzenlenecek hizmet bulunamadı.";
             return RedirectToAction(nameof(Index));
@@ -105,7 +112,7 @@ public class ServicesController(IClinicService clinicService) : Controller
             Price = model.Price
         };
 
-        var result = await clinicService.UpdateServiceAsync(service);
+        var result = await _clinicService.UpdateServiceAsync(service);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;
@@ -119,8 +126,8 @@ public class ServicesController(IClinicService clinicService) : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var service = await clinicService.GetServiceByIdAsync(id);
-        if (service is null)
+        var service = await _clinicService.GetServiceByIdAsync(id);
+        if (service == null)
         {
             TempData["Error"] = "Silinecek hizmet bulunamadı.";
             return RedirectToAction(nameof(Index));
@@ -133,7 +140,7 @@ public class ServicesController(IClinicService clinicService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var result = await clinicService.DeleteServiceAsync(id);
+        var result = await _clinicService.DeleteServiceAsync(id);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;

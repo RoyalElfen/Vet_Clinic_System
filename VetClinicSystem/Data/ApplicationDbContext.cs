@@ -4,16 +4,20 @@ using VetClinicSystem.Models;
 
 namespace VetClinicSystem.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : IdentityDbContext<ApplicationUser>(options)
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    public DbSet<Clinic> Clinics => Set<Clinic>();
-    public DbSet<Service> Services => Set<Service>();
-    public DbSet<Veterinarian> Veterinarians => Set<Veterinarian>();
-    public DbSet<VeterinarianAvailability> VeterinarianAvailabilities => Set<VeterinarianAvailability>();
-    public DbSet<Pet> Pets => Set<Pet>();
-    public DbSet<VaccinationRecord> VaccinationRecords => Set<VaccinationRecord>();
-    public DbSet<Appointment> Appointments => Set<Appointment>();
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<Clinic> Clinics { get; set; }
+    public DbSet<Service> Services { get; set; }
+    public DbSet<Veterinarian> Veterinarians { get; set; }
+    public DbSet<VeterinarianAvailability> VeterinarianAvailabilities { get; set; }
+    public DbSet<Pet> Pets { get; set; }
+    public DbSet<VaccinationRecord> VaccinationRecords { get; set; }
+    public DbSet<Appointment> Appointments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

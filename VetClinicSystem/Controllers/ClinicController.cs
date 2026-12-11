@@ -7,13 +7,20 @@ using VetClinicSystem.ViewModels;
 namespace VetClinicSystem.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class ClinicController(IClinicService clinicService) : Controller
+public class ClinicController : Controller
 {
+    private readonly IClinicService _clinicService;
+
+    public ClinicController(IClinicService clinicService)
+    {
+        _clinicService = clinicService;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var clinic = await clinicService.GetClinicAsync();
-        if (clinic is null)
+        var clinic = await _clinicService.GetClinicAsync();
+        if (clinic == null)
         {
             TempData["Error"] = "Klinik kaydı bulunamadı.";
             return RedirectToAction("Index", "Home");
@@ -56,7 +63,7 @@ public class ClinicController(IClinicService clinicService) : Controller
             ClosingTime = model.ClosingTime
         };
 
-        var result = await clinicService.UpdateClinicAsync(clinic);
+        var result = await _clinicService.UpdateClinicAsync(clinic);
         if (!result.Success)
         {
             TempData["Error"] = result.Message;

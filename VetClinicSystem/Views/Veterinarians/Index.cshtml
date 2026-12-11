@@ -21,6 +21,7 @@
         <h1 class="h3 mb-1">Veteriner Hekimler</h1>
         <p class="text-muted mb-0">Veteriner hekimlerin uzmanlık alanlarını, sundukları hizmetleri ve çalışma saatlerini yönetin.</p>
     </div>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Veteriner Ekle</a>
 </div>
 
 <div class="card shadow-sm">
@@ -96,6 +97,10 @@
                                 <td class="text-end text-nowrap">
                                     <a asp-action="Edit" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                                     <a asp-action="Availabilities" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary ms-1">Çalışma Saatleri</a>
+                                    <form asp-action="Delete" asp-route-id="@vet.Id" method="post" class="d-inline ms-1"
+                                          onsubmit="return confirm('Bu veteriner hekimi ve kullanıcı hesabını silmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
                                 </td>
                             </tr>
                         }

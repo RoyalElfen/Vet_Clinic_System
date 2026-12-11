@@ -1,0 +1,65 @@
+@model VaccinationEditViewModel
+
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Aşı Kaydını Düzenle</h1>
+        <p class="text-muted mb-0">
+            <strong>@Model.PetName</strong> için aşı bilgilerini ve bir sonraki doz tarihini güncelleyin.
+        </p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-outline-secondary">Hayvan Detayına Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="EditVaccination" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="PetId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="VaccineName" class="form-label fw-medium"></label>
+                        <input asp-for="VaccineName" class="form-control" />
+                        <span asp-validation-for="VaccineName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="AdministeredDate" class="form-label fw-medium"></label>
+                            <input asp-for="AdministeredDate" class="form-control" type="date"
+                                   value="@Model.AdministeredDate.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="NextDoseDate" class="form-label fw-medium"></label>
+                            <input asp-for="NextDoseDate" class="form-control" type="date"
+                                   value="@(Model.NextDoseDate.HasValue ? Model.NextDoseDate.Value.ToString("yyyy-MM-dd") : string.Empty)" />
+                            <span asp-validation-for="NextDoseDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-medium"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                        <a asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

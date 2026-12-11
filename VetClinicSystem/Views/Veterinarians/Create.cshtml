@@ -1,0 +1,91 @@
+@model VeterinarianCreateViewModel
+
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Yeni Veteriner Hekim Ekle</h1>
+        <p class="text-muted mb-0">Hekim için kullanıcı hesabı oluşturun, uzmanlık alanını ve verebildiği hizmetleri seçin.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Veterinerlere Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label fw-medium"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="Örn: Dr. Canan Öztürk" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Email" class="form-label fw-medium"></label>
+                            <input asp-for="Email" class="form-control" autocomplete="off" placeholder="dr.canan@vetclinic.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Password" class="form-label fw-medium"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder="En az 3 karakter" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Specialty" class="form-label fw-medium"></label>
+                        <input asp-for="Specialty" class="form-control" placeholder="Örn: Küçük Hayvan Cerrahisi, Dermatoloji" />
+                        <span asp-validation-for="Specialty" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium d-block">Verebildiği Hizmetler</label>
+                        @if (Model.AvailableServices.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">Klinikte tanımlı hizmet bulunmamaktadır.</p>
+                        }
+                        else
+                        {
+                            <div class="border rounded p-3 bg-light">
+                                <div class="row g-2">
+                                    @foreach (var service in Model.AvailableServices)
+                                    {
+                                        <div class="col-sm-6">
+                                            <div class="form-check">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       name="SelectedServiceIds"
+                                                       value="@service.ServiceId"
+                                                       id="create_service_@service.ServiceId"
+                                                       checked="@(service.IsSelected ? "checked" : null)" />
+                                                <label class="form-check-label" for="create_service_@service.ServiceId">
+                                                    <span class="fw-medium">@service.Name</span>
+                                                    <span class="text-muted small d-block">@service.DurationMinutes dk &middot; @service.Price.ToString("N2") ₺</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Veteriner Hekimi Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

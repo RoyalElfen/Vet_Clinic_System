@@ -7,12 +7,21 @@ using VetClinicSystem.Models;
 
 namespace VetClinicSystem.Areas.Identity.Pages.Account;
 
-public class LoginModel(
-    SignInManager<ApplicationUser> signInManager,
-    ILogger<LoginModel> logger) : PageModel
+public class LoginModel : PageModel
 {
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly ILogger<LoginModel> _logger;
+
+    public LoginModel(
+        SignInManager<ApplicationUser> signInManager,
+        ILogger<LoginModel> logger)
+    {
+        _signInManager = signInManager;
+        _logger = logger;
+    }
+
     [BindProperty]
-    public InputModel Input { get; set; } = new();
+    public InputModel Input { get; set; } = new InputModel();
 
     public string? ReturnUrl { get; set; }
 
@@ -57,7 +66,7 @@ public class LoginModel(
             return Page();
         }
 
-        var result = await signInManager.PasswordSignInAsync(
+        var result = await _signInManager.PasswordSignInAsync(
             Input.Email.Trim(),
             Input.Password,
             Input.RememberMe,
@@ -65,7 +74,7 @@ public class LoginModel(
 
         if (result.Succeeded)
         {
-            logger.LogInformation("Kullanıcı giriş yaptı: {Email}", Input.Email);
+            _logger.LogInformation("Kullanıcı giriş yaptı: {Email}", Input.Email);
             return LocalRedirect(returnUrl);
         }
 

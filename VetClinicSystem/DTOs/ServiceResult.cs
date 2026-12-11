@@ -2,23 +2,33 @@ namespace VetClinicSystem.DTOs;
 
 public class ServiceResult
 {
-    public bool Success { get; init; }
-    public string Message { get; init; } = string.Empty;
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
 
-    public static ServiceResult Ok(string message = "") =>
-        new() { Success = true, Message = message };
+    public static ServiceResult Ok(string message = "")
+    {
+        return new ServiceResult { Success = true, Message = message };
+    }
 
-    public static ServiceResult Fail(string message) =>
-        new() { Success = false, Message = message };
+    public static ServiceResult Fail(string message)
+    {
+        return new ServiceResult { Success = false, Message = message };
+    }
 }
 
-public class ServiceResult<T> : ServiceResult
+public class ServiceResult<T>
 {
-    public T? Data { get; init; }
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public T? Data { get; set; }
 
-    public static ServiceResult<T> Ok(T data, string message = "") =>
-        new() { Success = true, Message = message, Data = data };
+    public static ServiceResult<T> Ok(T data, string message = "")
+    {
+        return new ServiceResult<T> { Success = true, Message = message, Data = data };
+    }
 
-    public static new ServiceResult<T> Fail(string message) =>
-        new() { Success = false, Message = message };
+    public static ServiceResult<T> Fail(string message)
+    {
+        return new ServiceResult<T> { Success = false, Message = message };
+    }
 }

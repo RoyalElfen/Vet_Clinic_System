@@ -4,6 +4,7 @@
     var pet = Model.Pet;
     ViewData["Title"] = $"{pet.Name} - Evcil Hayvan Detayı";
     var today = DateOnly.FromDateTime(DateTime.Today);
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
 
     string FormatAge(DateOnly birthDate)
     {
@@ -33,15 +34,28 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h1 class="h3 mb-1">@pet.Name</h1>
-        <p class="text-muted mb-0">@pet.Species &middot; @pet.Breed</p>
+        <p class="text-muted mb-0">
+            @pet.Species &middot; @pet.Breed
+            @if (isStaff && pet.Owner != null && !string.IsNullOrWhiteSpace(pet.Owner.FullName))
+            {
+                <span>&middot; Hasta Sahibi: <strong>@pet.Owner.FullName</strong></span>
+            }
+        </p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Bilgileri Düzenle</a>
-        <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
-              onsubmit="return confirm('Bu evcil hayvanı ve ilişkili aşı kayıtlarını silmek istediğinize emin misiniz?');">
-            <button type="submit" class="btn btn-outline-danger">Hayvanı Sil</button>
-        </form>
-        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+        @if (!isStaff)
+        {
+            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Bilgileri Düzenle</a>
+            <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
+                  onsubmit="return confirm('Bu evcil hayvanı ve ilişkili aşı kayıtlarını silmek istediğinize emin misiniz?');">
+                <button type="submit" class="btn btn-outline-danger">Hayvanı Sil</button>
+            </form>
+            <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+        }
+        else
+        {
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-secondary">Randevulara Dön</a>
+        }
     </div>
 </div>
 
@@ -64,6 +78,12 @@
             <div class="card-body">
                 <h2 class="h6 text-uppercase text-muted mb-3">Genel Bilgiler</h2>
                 <dl class="row mb-0 small">
+                    @if (isStaff && pet.Owner != null)
+                    {
+                        <dt class="col-5 text-muted">Hasta Sahibi</dt>
+                        <dd class="col-7 fw-medium">@pet.Owner.FullName</dd>
+                    }
+
                     <dt class="col-5 text-muted">Tür</dt>
                     <dd class="col-7 fw-medium">@pet.Species</dd>
 
@@ -106,11 +126,11 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Aşı Adı</th>
-                                    <th>Uygulama Tarihi</th>
+                                    <th>Yapıldığı Tarih</th>
                                     <th>Sonraki Doz</th>
                                     <th>Durum</th>
                                     <th>Notlar</th>
-                                    <th class="text-end">İşlem</th>
+                                    <th class="text-end">İşlemler</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -148,8 +168,9 @@
                                             }
                                         </td>
                                         <td class="text-muted small">@(string.IsNullOrWhiteSpace(record.Notes) ? "-" : record.Notes)</td>
-                                        <td class="text-end">
-                                            <form asp-action="DeleteVaccination" method="post" class="d-inline"
+                                        <td class="text-end text-nowrap">
+                                            <a asp-action="EditVaccination" asp-route-id="@record.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                            <form asp-action="DeleteVaccination" method="post" class="d-inline ms-1"
                                                   onsubmit="return confirm('Bu aşı kaydını silmek istediğinize emin misiniz?');">
                                                 <input type="hidden" name="recordId" value="@record.Id" />
                                                 <input type="hidden" name="petId" value="@pet.Id" />
