@@ -1,0 +1,14 @@
+﻿@model HataGorunumModeli
+@{
+    ViewData["Title"] = "Hata";
+}
+
+<div class="app-card p-5 text-center">
+    <i class="bi bi-exclamation-triangle display-4 text-primary"></i>
+    <h1 class="h3 mt-3">Bir hata oluştu</h1>
+    <p class="text-muted">İsteğiniz işlenirken bir sorun yaşandı. Lütfen daha sonra tekrar deneyin.</p>
+    @if (Model.IstekKimligiGoster)
+    {
+        <small class="text-muted">İstek kodu: @Model.IstekKimligi</small>
+    }
+</div>

@@ -1,0 +1,64 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var isAdmin = User.IsInRole(Roller.Yonetici);
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var isVet = User.IsInRole(Roller.Veteriner) && userId is not null && Model.Veteriner?.KullaniciId == userId;
+    var isMember = User.IsInRole(Roller.Uye) && userId is not null && Model.EvcilHayvan?.SahipId == userId;
+    var pending = Model.Durum == RandevuDurumu.Beklemede;
+}
+<div class="page-head">
+    <h1>Randevu Detayı</h1>
+    <a asp-action="Index" class="btn btn-outline-primary">Listeye Dön</a>
+</div>
+<div class="app-card p-3 p-md-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Hayvan</dt><dd class="col-sm-9">@Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur)</dd>
+        <dt class="col-sm-3">Veteriner</dt><dd class="col-sm-9">@Model.Veteriner?.Kullanici?.Ad @Model.Veteriner?.Kullanici?.Soyad</dd>
+        <dt class="col-sm-3">Hizmet</dt><dd class="col-sm-9">@Model.KlinikHizmeti?.Ad</dd>
+        <dt class="col-sm-3">Zaman</dt><dd class="col-sm-9">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @Model.BitisZamani.ToString("HH:mm") (@Model.SureDakika dk)</dd>
+        <dt class="col-sm-3">Ücret</dt><dd class="col-sm-9">@Model.Ucret.ToString("0.##") ₺</dd>
+        <dt class="col-sm-3">Durum</dt><dd class="col-sm-9"><partial name="_RandevuDurumu" model="Model.Durum" /></dd>
+    </dl>
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        @if ((isAdmin || isMember) && pending && Model.BaslangicZamani > DateTime.Now)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Düzenle</a>
+        }
+        @if ((isAdmin || isVet) && pending)
+        {
+            @if (Model.BaslangicZamani > DateTime.Now)
+            {
+                <form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary">Onayla</button></form>
+            }
+            <form asp-action="Reject" asp-route-id="@Model.Id" method="post" data-confirm="Randevu reddedilsin mi?"><button class="btn btn-outline-danger">Reddet</button></form>
+        }
+        @if ((isAdmin || isVet) && Model.Durum == RandevuDurumu.Onaylandi && Model.BitisZamani <= DateTime.Now)
+        {
+            <form asp-action="Complete" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary">Tamamlandı Olarak İşaretle</button></form>
+        }
+        @if ((isAdmin || isMember) && (pending || Model.Durum == RandevuDurumu.Onaylandi) && Model.BaslangicZamani > DateTime.Now)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Randevu iptal edilsin mi?"><button class="btn btn-outline-danger">İptal Et</button></form>
+        }
+        @if (isVet && Model.Durum == RandevuDurumu.Tamamlandi)
+        {
+            <a asp-action="Note" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-journal-medical"></i> Muayene Notu @(Model.MuayeneNotlari.Count == 0 ? "Ekle" : "Düzenle")</a>
+        }
+        @if (isAdmin && Model.BaslangicZamani > DateTime.Now && Model.Durum is (RandevuDurumu.Beklemede or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi))
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Randevu silinsin mi?"><button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Sil</button></form>
+        }
+    </div>
+</div>
+@if (Model.MuayeneNotlari.Count > 0)
+{
+    <div class="app-card p-3 p-md-4 mt-4">
+        <h2 class="h5">Muayene Notu</h2>
+        @foreach (var n in Model.MuayeneNotlari.OrderBy(n => n.Id))
+        {
+            <p class="mb-1" style="white-space: pre-line">@n.NotMetni</p>
+            <p class="small text-muted mb-0">@n.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</p>
+        }
+    </div>
+}

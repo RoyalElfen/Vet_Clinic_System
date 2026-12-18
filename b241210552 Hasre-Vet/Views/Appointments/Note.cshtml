@@ -1,0 +1,24 @@
+@model MuayeneNotuFormModeli
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<div class="page-head"><h1>Muayene Notu</h1></div>
+
+<div class="app-card p-3 p-md-4 form-card">
+    <form asp-action="SaveNote" method="post" novalidate>
+        <input type="hidden" asp-for="RandevuId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <label asp-for="NotMetni" class="form-label"></label>
+        <textarea asp-for="NotMetni" rows="8" maxlength="4000" class="form-control"></textarea>
+        <span asp-validation-for="NotMetni" class="text-danger small"></span>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@Model.RandevuId" class="btn btn-outline-primary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

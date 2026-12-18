@@ -1,0 +1,9 @@
+@model EvcilHayvan
+<div class="app-card p-3 p-md-4 mb-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Tür</dt><dd class="col-sm-9">@Model.Tur</dd>
+        <dt class="col-sm-3">Irk</dt><dd class="col-sm-9">@Model.Irk</dd>
+        <dt class="col-sm-3">Doğum Tarihi</dt><dd class="col-sm-9">@Model.DogumTarihi?.ToString("dd.MM.yyyy")</dd>
+        <dt class="col-sm-3">Kilo</dt><dd class="col-sm-9">@(Model.Agirlik is null ? "" : Model.Agirlik.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " kg")</dd>
+    </dl>
+</div>

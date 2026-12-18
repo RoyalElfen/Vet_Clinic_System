@@ -1,0 +1,79 @@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isHome = current == "Home" && action == "Index";
+    var isPanel = current is "Member" or "Veterinarian" or "Appointments" or "Vaccinations";
+    var isProfile = current == "Account" && action is "Profile" or "ChangePassword";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_Baslik" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-xl app-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                <img src="~/img/logo.svg" alt="" width="36" height="36" /> Hasre Vet
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-auto gap-xl-2">
+                    <li class="nav-item"><a class="nav-link @(isHome ? "active" : null)" aria-current="@(isHome ? "page" : null)" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetlerimiz</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hekimler">Hekimlerimiz</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hakkimizda">Hakkımızda</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="iletisim">İletişim</a></li>
+                </ul>
+                <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-2 py-3 py-xl-0">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="nav-link @(isPanel ? "active" : null)" aria-current="@(isPanel ? "page" : null)" asp-controller="@Roller.PanelAdiniGetir(User)" asp-action="Index"><i class="bi bi-grid"></i> Panelim</a>
+                        <a class="nav-link @(isProfile ? "active" : null)" aria-current="@(isProfile ? "page" : null)" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> Profilim</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-box-arrow-right"></i> Çıkış</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                    }
+                    <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="BookAppointment"><i class="bi bi-calendar2-plus"></i> Randevu Al</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="@(ViewData["FullWidth"] is true ? "flex-grow-1" : "container py-4 py-md-5 flex-grow-1")">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success"><i class="bi bi-check-circle"></i> @success</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @error</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            @await RenderSectionAsync("FooterTop", required: false)
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <span>&copy; @DateTime.Now.Year Hasre Vet</span>
+                <span>Minik dostlarınız için büyük bir özen.</span>
+            </div>
+        </div>
+    </footer>
+
+    <partial name="_SilmeOnayi" />
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <partial name="_AsistanKutusu" />
+    }
+    <partial name="_Betikler" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

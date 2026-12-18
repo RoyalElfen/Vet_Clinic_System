@@ -1,0 +1,114 @@
+﻿@model VeterinerFormModeli
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Veteriner" : "Veterineri Düzenle";
+}
+
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+
+<div class="app-card p-3 p-md-4 form-card">
+    <form asp-action="Save" method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Soyad" class="form-label"></label>
+                <input asp-for="Soyad" class="form-control" />
+                <span asp-validation-for="Soyad" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Eposta" class="form-label"></label>
+                <input asp-for="Eposta" type="email" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Eposta" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="TelefonNumarasi" class="form-label"></label>
+                <input asp-for="TelefonNumarasi" type="tel" class="form-control" />
+                <span asp-validation-for="TelefonNumarasi" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Sifre" class="form-label">@(isNew ? "Başlangıç Şifresi" : "Yeni Şifre (isteğe bağlı)")</label>
+                <div class="input-group">
+                    @if (isNew)
+                    {
+                        <input asp-for="Sifre" class="form-control" autocomplete="new-password" data-val-required="Yeni veteriner için başlangıç şifresi zorunludur." />
+                    }
+                    else
+                    {
+                        <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                    }
+                    <button type="button" class="btn password-toggle" data-toggle-password="#Sifre" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                </div>
+                <span asp-validation-for="Sifre" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="SifreTekrari" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="SifreTekrari" class="form-control" autocomplete="new-password" />
+                    <button type="button" class="btn password-toggle" data-toggle-password="#SifreTekrari" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                </div>
+                <span asp-validation-for="SifreTekrari" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Fotograf" class="form-label"></label>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    @if (Model.FotografYolu is not null)
+                    {
+                        <img src="@Url.Content("~" + Model.FotografYolu)" alt="Mevcut fotoğraf" class="avatar avatar-lg" />
+                    }
+                    <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp"
+                           data-val="true" data-val-photo="JPG, PNG veya WEBP biçiminde, en fazla 2 MB bir fotoğraf seçin." />
+                </div>
+                <span asp-validation-for="Fotograf" class="text-danger small"></span>
+                @if (Model.FotografYolu is not null)
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="FotografiKaldir" class="form-check-input" />
+                        <label asp-for="FotografiKaldir" class="form-check-label"></label>
+                    </div>
+                }
+            </div>
+            <fieldset class="col-md-6">
+                <legend class="form-label">Uzmanlıklar</legend>
+                @foreach (var option in Model.UzmanlikSecenekleri)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="UzmanlikIdleri" value="@option.Id" id="specialty-@option.Id" checked="@Model.UzmanlikIdleri.Contains(option.Id)" />
+                        <label class="form-check-label" for="specialty-@option.Id">@option.Ad</label>
+                    </div>
+                }
+                @if (Model.UzmanlikSecenekleri.Count == 0)
+                {
+                    <p class="text-muted small">Önce uzmanlık ekleyin.</p>
+                }
+            </fieldset>
+            <fieldset class="col-md-6">
+                <legend class="form-label">Verdiği Hizmetler</legend>
+                @foreach (var option in Model.HizmetSecenekleri)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@option.Id" id="service-@option.Id" checked="@Model.HizmetIdleri.Contains(option.Id)" />
+                        <label class="form-check-label" for="service-@option.Id">@option.Ad</label>
+                    </div>
+                }
+                @if (Model.HizmetSecenekleri.Count == 0)
+                {
+                    <p class="text-muted small">Önce hizmet ekleyin.</p>
+                }
+            </fieldset>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

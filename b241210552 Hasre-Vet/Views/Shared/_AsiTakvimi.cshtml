@@ -1,0 +1,48 @@
+@model AsiTakvimiGorunumModeli
+@{ var today = DateOnly.FromDateTime(DateTime.Today); }
+<div class="app-card p-3 p-md-4 mb-4">
+    <h2 class="h5 mb-3">Yaklaşan Dozlar</h2>
+    @if (Model.Yaklasanlar.Count == 0)
+    {
+        <p class="text-muted mb-0">Yaklaşan doz bulunmuyor.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0">
+            @foreach (var v in Model.Yaklasanlar)
+            {
+                <li class="mb-1"><span class="fw-semibold">@v.AsiAdi</span> — @v.SonrakiDozTarihi?.ToString("dd.MM.yyyy")</li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="app-card p-3 p-md-4">
+    <h2 class="h5 mb-3">Aşı Geçmişi</h2>
+    @if (Model.Gecmis.Count == 0)
+    {
+        <p class="text-muted mb-0">Aşı kaydı bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-stack align-middle mb-0">
+                <thead><tr><th>Aşı</th><th>Uygulama</th><th>Sonraki Doz</th></tr></thead>
+                <tbody>
+                    @foreach (var v in Model.Gecmis)
+                    {
+                        <tr>
+                            <td data-label="Aşı" class="fw-semibold">@v.AsiAdi</td>
+                            <td data-label="Uygulama">@v.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                            <td data-label="Sonraki Doz">
+                                @v.SonrakiDozTarihi?.ToString("dd.MM.yyyy")
+                                @if (v.SonrakiDozTarihi < today) { <span class="badge text-bg-secondary">Geçmiş</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="text-muted small mt-3 mb-0">Aşı kayıtları yalnızca veteriner hekim veya yönetici tarafından güncellenir.</p>
+</div>

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hasrevet": {
+      "type": "http",
+      "url": "http://localhost:5270/mcp",
+      "headers": {
+        "Authorization": "Bearer ${HASREVET_MCP_TOKEN}"
+      }
+    }
+  }
+}

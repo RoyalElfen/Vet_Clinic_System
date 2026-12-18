@@ -1,0 +1,53 @@
+/* Hasre AI sohbet penceresi (yalnızca üyeler) */
+.ai { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; }
+.ai-toggle { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border: 0; border-radius: 50%; background: var(--hv-primary); color: var(--hv-surface); box-shadow: var(--hv-shadow-hover); margin-left: auto; transition: transform .2s, background-color .2s; }
+.ai-toggle:hover { background: var(--hv-primary-dark); transform: translateY(-2px); }
+.ai-paw { width: 1.8rem; height: 1.8rem; }
+
+.ai-window { display: flex; flex-direction: column; width: 23rem; height: min(36rem, calc(100vh - 7rem)); margin-bottom: .75rem; overflow: hidden; background: var(--hv-surface); border: 1px solid var(--hv-border); border-radius: var(--hv-radius-lg); box-shadow: var(--hv-shadow); animation: ai-open .22s ease-out; }
+.ai-window[hidden] { display: none; }
+@keyframes ai-open { from { opacity: 0; transform: translateY(1rem) scale(.96); } to { opacity: 1; transform: none; } }
+
+.ai-head { display: flex; align-items: center; gap: .6rem; padding: .75rem .9rem; background: var(--hv-primary); color: var(--hv-surface); }
+.ai-head h2 { font-size: 1.05rem; margin: 0; }
+.ai-head p { font-size: .75rem; margin: 0; opacity: .85; }
+.ai-head button { border: 0; background: none; color: inherit; padding: .3rem .45rem; border-radius: .4rem; }
+.ai-head button:hover { background: rgba(255, 253, 250, .15); }
+.ai-avatar { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--hv-accent); }
+.ai-avatar .ai-paw { width: 1.4rem; height: 1.4rem; }
+
+.ai-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; padding: .9rem; background: var(--hv-bg); }
+.ai-message { max-width: 85%; padding: .55rem .8rem; border-radius: var(--hv-radius); font-size: .9rem; white-space: pre-line; overflow-wrap: anywhere; }
+.ai-assistant { align-self: flex-start; background: var(--hv-tint); color: var(--hv-text); border-bottom-left-radius: .2rem; }
+.ai-user { align-self: flex-end; background: var(--hv-primary); color: var(--hv-surface); border-bottom-right-radius: .2rem; }
+
+.ai-typing { display: flex; gap: .3rem; padding: .75rem .9rem; }
+.ai-typing span { width: .45rem; height: .45rem; border-radius: 50%; background: var(--hv-secondary); animation: ai-dot 1s infinite ease-in-out; }
+.ai-typing span:nth-child(2) { animation-delay: .15s; }
+.ai-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes ai-dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-.3rem); opacity: 1; } }
+
+.ai-card { align-self: stretch; background: var(--hv-surface); border: 1px solid var(--hv-accent); border-radius: var(--hv-radius); padding: .75rem .9rem; font-size: .88rem; }
+.ai-card dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; margin: 0 0 .6rem; }
+.ai-card dt { color: var(--hv-muted); }
+.ai-card dd { margin: 0; font-weight: 600; }
+
+.ai-quick { display: flex; flex-wrap: wrap; gap: .35rem; padding: .6rem .75rem 0; border-top: 1px solid var(--hv-border); }
+.ai-quick button { border: 1px solid var(--hv-border); background: var(--hv-surface); color: var(--hv-primary); border-radius: 2rem; padding: .25rem .7rem; font-size: .78rem; font-weight: 600; }
+.ai-quick button:hover:not(:disabled) { background: var(--hv-tint); }
+.ai-form { display: flex; gap: .5rem; padding: .6rem .75rem .75rem; }
+.ai-form input { flex: 1; min-width: 0; border: 1px solid var(--hv-border); border-radius: var(--hv-radius); padding: .5rem .75rem; background: var(--hv-surface); color: var(--hv-text); font-size: 1rem; }
+.ai-form input:focus { outline: 2px solid var(--hv-accent); outline-offset: 0; }
+.ai-form button { border: 0; border-radius: var(--hv-radius); background: var(--hv-primary); color: var(--hv-surface); padding: 0 .9rem; }
+.ai button:disabled { opacity: .55; }
+
+/* Telefonda pencere ekranı kaplar. */
+@media (max-width: 575.98px) {
+    .ai { right: .75rem; bottom: .75rem; }
+    .ai-window { position: fixed; inset: .5rem; width: auto; height: auto; margin: 0; }
+    .ai-window:not([hidden]) ~ .ai-toggle { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-window, .ai-typing span { animation: none; }
+}

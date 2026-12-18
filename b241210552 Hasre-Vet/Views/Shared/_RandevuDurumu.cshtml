@@ -1,0 +1,12 @@
+@model RandevuDurumu
+@{
+    var css = Model switch
+    {
+        RandevuDurumu.Onaylandi => "text-bg-success",
+        RandevuDurumu.Reddedildi => "text-bg-danger",
+        RandevuDurumu.IptalEdildi => "text-bg-secondary",
+        RandevuDurumu.Tamamlandi => "text-bg-info",
+        _ => "text-bg-warning"
+    };
+}
+<span class="badge @css">@Html.DisplayFor(m => m)</span>

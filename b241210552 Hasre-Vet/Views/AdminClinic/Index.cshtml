@@ -1,0 +1,66 @@
+﻿@model KlinikAyarlariFormModeli
+@{
+    ViewData["Title"] = "Klinik Ayarları";
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="page-head"><h1>Klinik Ayarları</h1></div>
+
+<form asp-action="Index" method="post" novalidate class="form-card">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="app-card p-3 p-md-4 mb-4">
+        <h2 class="h5">Klinik Bilgileri</h2>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Telefon" class="form-label"></label>
+                <input asp-for="Telefon" type="tel" class="form-control" />
+                <span asp-validation-for="Telefon" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Adres" class="form-label"></label>
+                <textarea asp-for="Adres" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Adres" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card p-3 p-md-4">
+        <h2 class="h5">Haftalık Çalışma Saatleri</h2>
+        @for (var i = 0; i < Model.Gunler.Count; i++)
+        {
+            var closedId = $"Gunler_{i}__KapaliMi";
+            <div class="row g-2 align-items-start day-row">
+                <input type="hidden" asp-for="Gunler[i].Gun" />
+                <div class="col-7 col-md-3 fw-semibold pt-2">@(Enum.IsDefined(Model.Gunler[i].Gun) ? tr.DateTimeFormat.GetDayName(Model.Gunler[i].Gun) : "Geçersiz gün")</div>
+                <div class="col-5 col-md-2 order-md-last pt-2">
+                    <div class="form-check form-switch">
+                        <input asp-for="Gunler[i].KapaliMi" class="form-check-input" data-closed-toggle />
+                        <label asp-for="Gunler[i].KapaliMi" class="form-check-label"></label>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <input asp-for="Gunler[i].AcilisSaati" type="time" class="form-control" aria-label="Açılış saati"
+                           data-val="true" data-val-openday="Açılış saati zorunludur." data-val-openday-closed="#@closedId" />
+                    <span asp-validation-for="Gunler[i].AcilisSaati" class="text-danger small"></span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <input asp-for="Gunler[i].KapanisSaati" type="time" class="form-control" aria-label="Kapanış saati"
+                           data-val="true" data-val-openday="Kapanış saati zorunludur." data-val-openday-closed="#@closedId"
+                           data-val-timeafter="Kapanış saati açılıştan sonra olmalıdır." data-val-timeafter-other="#Gunler_@(i)__AcilisSaati" />
+                    <span asp-validation-for="Gunler[i].KapanisSaati" class="text-danger small"></span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-4">Değişiklikleri Kaydet</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

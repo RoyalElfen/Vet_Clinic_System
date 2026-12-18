@@ -1,0 +1,20 @@
+@model List<Randevu>
+<div class="app-card p-3 p-md-4 mt-4">
+    <h2 class="h5">Muayene Geçmişi</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">Tamamlanmış muayene kaydı yok.</p>
+    }
+    @foreach (var a in Model)
+    {
+        <div class="border-top pt-3 mt-3">
+            <strong>@a.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</strong> - @a.KlinikHizmeti?.Ad
+            <span class="text-muted">(Vet. Hek. @a.Veteriner?.Kullanici?.Ad @a.Veteriner?.Kullanici?.Soyad)</span>
+            @foreach (var n in a.MuayeneNotlari.OrderBy(n => n.Id))
+            {
+                <p class="mb-0 mt-1" style="white-space: pre-line">@n.NotMetni</p>
+            }
+            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="small">Randevu detayı</a>
+        </div>
+    }
+</div>

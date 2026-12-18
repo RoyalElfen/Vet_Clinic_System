@@ -1,0 +1,14 @@
+﻿@model SayfalamaGorunumModeli
+@if (Model.ToplamSayfa > 1)
+{
+    <nav aria-label="Sayfalar" class="mt-3">
+        <ul class="pagination justify-content-center flex-wrap mb-0">
+            @for (var i = 1; i <= Model.ToplamSayfa; i++)
+            {
+                <li class="page-item @(i == Model.Sayfa ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-q="@Model.Arama">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

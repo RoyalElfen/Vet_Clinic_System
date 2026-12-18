@@ -1,0 +1,50 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> Users
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var firstName = (await Users.GetUserAsync(User))?.Ad;
+    var requestToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+<link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
+
+<div id="hasreAi" class="ai" data-token="@requestToken" data-url="@Url.Content("~/api/assistant")">
+    <section class="ai-window" id="aiWindow" role="dialog" aria-labelledby="aiTitle" hidden>
+        <header class="ai-head">
+            <span class="ai-avatar"><svg class="ai-paw" aria-hidden="true"><use href="#aiPaw" /></svg></span>
+            <div class="me-auto">
+                <h2 id="aiTitle">Hasre AI</h2>
+                <p>Akıllı Klinik Asistanı</p>
+            </div>
+            <button type="button" id="aiClear" title="Sohbeti temizle" aria-label="Sohbeti temizle"><i class="bi bi-trash3"></i></button>
+            <button type="button" id="aiMinimize" title="Küçült" aria-label="Küçült"><i class="bi bi-dash-lg"></i></button>
+        </header>
+        <div class="ai-messages" id="aiMessages" aria-live="polite">
+            <div class="ai-message ai-assistant">Merhaba @firstName! Ben Hasre AI. Minik dostunuz için bugün size nasıl yardımcı olabilirim?</div>
+        </div>
+        <div class="ai-quick">
+            <button type="button" data-action="pets">Hayvanlarım</button>
+            <button type="button" data-action="vaccines">Aşı takvimim</button>
+            <button type="button" data-action="book">Randevu al</button>
+            <button type="button" data-action="slots">Müsait saatler</button>
+            <button type="button" data-action="services">Hizmetler ve ücretler</button>
+        </div>
+        <form class="ai-form" id="aiForm" autocomplete="off">
+            <input type="text" id="aiInput" maxlength="500" placeholder="Mesajınızı yazın..." aria-label="Mesajınız" />
+            <button type="submit" aria-label="Gönder"><i class="bi bi-send"></i></button>
+        </form>
+    </section>
+
+    <button type="button" class="ai-toggle" id="aiToggle" aria-controls="aiWindow" aria-expanded="false" aria-label="Hasre AI asistanını aç">
+        <svg class="ai-paw" aria-hidden="true"><use href="#aiPaw" /></svg>
+    </button>
+
+    <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+        <symbol id="aiPaw" viewBox="0 0 64 64" fill="currentColor">
+            <ellipse cx="13" cy="28" rx="7" ry="9" />
+            <ellipse cx="25" cy="14" rx="7" ry="9.5" />
+            <ellipse cx="41" cy="14" rx="7" ry="9.5" />
+            <ellipse cx="53" cy="28" rx="7" ry="9" />
+            <path d="M33 29c10 0 19 12 19 20 0 7-6 9-11 8-3-.6-5-2-8-2s-5 1.400-8 2c-5 1-11-1-11-8 0-8 9-20 19-20z" />
+        </symbol>
+    </svg>
+</div>
+<script src="~/js/asistan.js" asp-append-version="true" defer></script>

@@ -1,0 +1,25 @@
+@model EvcilHayvanDetayGorunumModeli
+@{ ViewData["Title"] = Model.EvcilHayvan.Ad + " — Hasta Detayı"; }
+<div class="page-head">
+    <h1>@ViewData["Title"]</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" asp-route-petId="@Model.EvcilHayvan.Id" class="btn btn-primary">Yeni Aşı</a>
+        <a asp-action="Index" class="btn btn-outline-primary">Listeye Dön</a>
+    </div>
+</div>
+<partial name="_EvcilHayvanOzeti" model="Model.EvcilHayvan" />
+<partial name="_AsiTakvimi" model="Model.AsiKayitlari" />
+<partial name="_MuayeneGecmisi" model="Model.Gecmis" />
+<div class="app-card p-3 p-md-4 mt-4">
+    <h2 class="h5">Kayıt İşlemleri</h2>
+    @foreach (var vaccination in Model.AsiKayitlari.Gecmis)
+    {
+        <div class="d-flex flex-wrap gap-2 align-items-center py-2">
+            <span class="me-auto">@vaccination.AsiAdi — @vaccination.UygulamaTarihi.ToString("dd.MM.yyyy")</span>
+            <a asp-action="Edit" asp-route-id="@vaccination.Id" class="btn btn-outline-primary btn-sm" aria-label="Düzenle: @vaccination.AsiAdi">Düzenle</a>
+            <form asp-action="Delete" asp-route-id="@vaccination.Id" method="post" data-confirm="Aşı kaydı silinsin mi?">
+                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Sil: @vaccination.AsiAdi">Sil</button>
+            </form>
+        </div>
+    }
+</div>

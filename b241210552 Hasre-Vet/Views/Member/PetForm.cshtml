@@ -1,0 +1,48 @@
+@model EvcilHayvanFormModeli
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Evcil Hayvan" : "Evcil Hayvanı Düzenle";
+}
+
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+
+<div class="app-card p-3 p-md-4 form-card">
+    <form asp-action="Save" method="post" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Tur" class="form-label"></label>
+                <input asp-for="Tur" class="form-control" placeholder="Kedi, köpek..." />
+                <span asp-validation-for="Tur" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Irk" class="form-label"></label>
+                <input asp-for="Irk" class="form-control" />
+                <span asp-validation-for="Irk" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-3">
+                <label asp-for="DogumTarihi" class="form-label"></label>
+                <input asp-for="DogumTarihi" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" data-msg-max="Geçerli, ileri olmayan bir tarih giriniz." class="form-control" />
+                <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-3">
+                <label asp-for="Agirlik" class="form-label"></label>
+                <input asp-for="Agirlik" type="number" step="0.01" class="form-control" />
+                <span asp-validation-for="Agirlik" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

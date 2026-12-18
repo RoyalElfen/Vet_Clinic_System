@@ -1,0 +1,41 @@
+﻿@model HasreVet.Servisler.SayfalamaListesi<UzmanlikListeOgesi>
+@{
+    ViewData["Title"] = "Uzmanlıklar";
+}
+
+<div class="page-head">
+    <h1>Uzmanlıklar</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Uzmanlık</a>
+</div>
+
+<div class="app-card p-3 p-md-4">
+    <partial name="_Arama" model="Model.Arama" />
+    @if (Model.Ogeler.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-inbox"></i><p class="mb-0">Gösterilecek uzmanlık bulunamadı.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-stack align-middle mb-0">
+                <thead><tr><th>Uzmanlık</th><th>Veteriner Sayısı</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Ogeler)
+                    {
+                        <tr>
+                            <td data-label="Uzmanlık" class="fw-semibold">@item.Ad</td>
+                            <td data-label="Veteriner Sayısı">@item.VeterinerSayisi</td>
+                            <td class="row-actions">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm" aria-label="Düzenle: @item.Ad"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" data-confirm="“@item.Ad” uzmanlığı silinsin mi?">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Sil: @item.Ad"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <partial name="_Sayfalama" model="new SayfalamaGorunumModeli(Model.Sayfa, Model.ToplamSayfa, Model.Arama)" />
+</div>

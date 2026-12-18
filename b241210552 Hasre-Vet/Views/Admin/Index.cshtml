@@ -1,0 +1,67 @@
+@model YonetimPaneliGorunumModeli
+@{
+    ViewData["Title"] = "Genel Bakış";
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var stats = new (string Text, string Value, string Icon)[]
+    {
+        ("Toplam Üye", Model.UyeSayisi.ToString(), "bi-people"),
+        ("Evcil Hayvan", Model.EvcilHayvanSayisi.ToString(), "bi-heart"),
+        ("Veteriner", Model.VeterinerSayisi.ToString(), "bi-person-badge"),
+        ("Hizmet", Model.HizmetSayisi.ToString(), "bi-clipboard2-pulse"),
+        ("Bugünkü Randevu", Model.BugunRandevuSayisi.ToString(), "bi-calendar-day"),
+        ("Bekleyen Randevu", Model.BekleyenSayisi.ToString(), "bi-hourglass-split"),
+        ("Bu Ayın Cirosu", Model.AylikGelir.ToString("N2", tr) + " ₺", "bi-cash-stack")
+    };
+}
+
+<div class="page-head">
+    <h1>Genel Bakış</h1>
+    <span class="text-muted">@DateTime.Today.ToString("d MMMM yyyy, dddd", tr)</span>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var stat in stats)
+    {
+        <div class="col-6 col-xl-3">
+            <div class="app-card stat">
+                <span class="icon-circle"><i class="bi @stat.Icon"></i></span>
+                <div>
+                    <div class="stat-value">@stat.Value</div>
+                    <div class="text-muted small">@stat.Text</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="app-card p-3 p-md-4">
+    <h2 class="h5 mb-3">Son Randevular</h2>
+    @if (Model.SonRandevular.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-calendar-x"></i><p class="mb-0">Henüz randevu kaydı bulunmuyor.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-stack align-middle mb-0">
+                <thead>
+                    <tr><th>Tarih</th><th>Evcil Hayvan</th><th>Sahibi</th><th>Veteriner</th><th>Hizmet</th><th>Ücret</th><th>Durum</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.SonRandevular)
+                    {
+                        <tr>
+                            <td data-label="Tarih">@a.BaslangicZamani.ToString("dd.MM.yyyy HH:mm", tr)</td>
+                            <td data-label="Evcil Hayvan">@a.EvcilHayvan</td>
+                            <td data-label="Sahibi">@a.Sahip</td>
+                            <td data-label="Veteriner">@a.Veteriner</td>
+                            <td data-label="Hizmet">@a.Hizmet</td>
+                            <td data-label="Ücret">@a.Ucret.ToString("N2", tr) ₺</td>
+                            <td data-label="Durum"><partial name="_RandevuDurumu" model="a.Durum" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

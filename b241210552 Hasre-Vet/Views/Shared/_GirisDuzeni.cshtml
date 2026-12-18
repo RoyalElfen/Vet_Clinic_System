@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_Baslik" />
+</head>
+<body>
+    <div class="auth-wrapper">
+        <aside class="auth-visual">
+            <a class="brand brand-light" asp-controller="Home" asp-action="Index">
+                <img src="~/img/logo.svg" alt="" width="48" height="48" /> Hasre Vet
+            </a>
+            <div>
+                <p class="auth-slogan">Minik dostlarınız için büyük bir özen.</p>
+                <ul class="auth-features">
+                    <li><i class="bi bi-calendar2-check"></i> Kolay randevu</li>
+                    <li><i class="bi bi-clipboard2-pulse"></i> Sağlık geçmişi</li>
+                    <li><i class="bi bi-shield-check"></i> Aşı takibi</li>
+                </ul>
+            </div>
+        </aside>
+        <main class="auth-content">
+            <div class="auth-card">
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+
+    <partial name="_Betikler" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,66 @@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    // Yeni bir modül eklemek için listeye bir satır eklemek yeterlidir.
+    var menu = new (string Controller, string Text, string Icon)[]
+    {
+        ("Admin", "Genel Bakış", "bi-grid-1x2"),
+        ("Appointments", "Randevular", "bi-calendar2-check"),
+        ("AdminServices", "Hizmetler", "bi-clipboard2-pulse"),
+        ("AdminVeterinarians", "Veterinerler", "bi-person-badge"),
+        ("AdminSpecialties", "Uzmanlıklar", "bi-award"),
+        ("AdminClinic", "Klinik Ayarları", "bi-gear"),
+        ("Vaccinations", "Aşı Yönetimi", "bi-heart-pulse")
+    };
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_Baslik" />
+</head>
+<body class="admin-body">
+    <aside class="admin-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="adminMenu" aria-label="Yönetim menüsü">
+        <div class="admin-sidebar-head">
+            <a class="brand brand-light" asp-controller="Admin" asp-action="Index"><img src="~/img/logo.svg" alt="" width="36" height="36" /> Hasre Vet</a>
+            <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminMenu" aria-label="Menüyü kapat"></button>
+        </div>
+        <nav class="admin-menu">
+            @foreach (var item in menu)
+            {
+                var active = item.Controller == current;
+                <a class="@(active ? "active" : null)" aria-current="@(active ? "page" : null)" asp-controller="@item.Controller" asp-action="Index"><i class="bi @item.Icon"></i> @item.Text</a>
+            }
+        </nav>
+        <div class="admin-menu admin-sidebar-foot">
+            <a asp-controller="Home" asp-action="Index"><i class="bi bi-globe2"></i> Siteyi Görüntüle</a>
+            <a class="@(current == "Account" && ViewContext.RouteData.Values["action"]?.ToString() != "AccessDenied" ? "active" : null)" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> Profilim</a>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="admin-main">
+        <header class="admin-topbar d-lg-none">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="offcanvas" data-bs-target="#adminMenu" aria-controls="adminMenu" aria-label="Menüyü aç"><i class="bi bi-list"></i></button>
+            <span class="brand">Hasre Vet</span>
+        </header>
+        <main class="admin-content">
+            @if (TempData["Success"] is string success)
+            {
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle"></i> @success</div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle"></i> @error</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <partial name="_SilmeOnayi" />
+
+    <partial name="_Betikler" />
+    @await RenderSectionAsync("Scripts", required: false)
+    @await RenderSectionAsync("FooterTop", required: false)
+</body>
+</html>

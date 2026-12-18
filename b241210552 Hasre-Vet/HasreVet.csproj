@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>aspnet-HasreVet-c7af3627-687e-4b3c-8d01-4e5d4edb091a</UserSecretsId>
+  </PropertyGroup>
+
+  <!-- Test projesi ana projenin derlemesine ve yayınına karışmaz. -->
+  <ItemGroup>
+    <Compile Remove="Tests/**" />
+    <Content Remove="Tests/**" />
+    <EmbeddedResource Remove="Tests/**" />
+    <None Remove="Tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Yerel SQLite dosyaları derleme/test çıktısına veya yayına kopyalanmaz. -->
+    <None Remove="**/*.db;**/*.db-*;**/*.sqlite;**/*.sqlite-*;**/*.sqlite3;**/*.sqlite3-*" />
+    <Content Remove="**/*.db;**/*.db-*;**/*.sqlite;**/*.sqlite-*;**/*.sqlite3;**/*.sqlite3-*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.0.0" />
+  </ItemGroup>
+
+</Project>

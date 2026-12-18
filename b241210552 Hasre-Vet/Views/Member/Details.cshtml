@@ -1,0 +1,15 @@
+@model EvcilHayvanDetayGorunumModeli
+@{
+    ViewData["Title"] = Model.EvcilHayvan.Ad;
+}
+
+<div class="page-head">
+    <h1>@Model.EvcilHayvan.Ad</h1>
+    <a asp-action="Index" class="btn btn-outline-primary">Listeye Dön</a>
+</div>
+
+<partial name="_EvcilHayvanOzeti" model="Model.EvcilHayvan" />
+
+<partial name="_AsiTakvimi" model="Model.AsiKayitlari" />
+
+<partial name="_MuayeneGecmisi" model="Model.Gecmis" />

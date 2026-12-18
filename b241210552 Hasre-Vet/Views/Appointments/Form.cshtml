@@ -1,0 +1,117 @@
+@model RandevuFormModeli
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Randevu" : "Randevuyu Düzenle";
+    var options = (RandevuFormSecenekleri)ViewBag.Options;
+    var selectedTime = Model.Saat?.ToString("HH:mm");
+}
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+@if (options.EvcilHayvanlar.Count == 0 && User.IsInRole(Roller.Uye))
+{
+    <div class="alert alert-info">
+        Randevu almak için önce evcil hayvanınızı kaydedin.
+        <a asp-controller="Member" asp-action="Create" class="alert-link">Evcil Hayvan Ekle</a>
+    </div>
+}
+<div class="app-card p-3 p-md-4 form-card">
+    <form asp-action="Save" method="post" novalidate id="appointmentForm">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div id="apiError" class="alert alert-warning d-none" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="EvcilHayvanId" class="form-label"></label>
+            <select asp-for="EvcilHayvanId" class="form-select">
+                <option value="">Seçiniz</option>
+                @foreach (var o in options.EvcilHayvanlar) { <option value="@o.Id" selected="@(o.Id == Model.EvcilHayvanId)">@o.Ad</option> }
+            </select>
+            <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="KlinikHizmetiId" class="form-label"></label>
+            <select asp-for="KlinikHizmetiId" class="form-select">
+                <option value="">Seçiniz</option>
+                @foreach (var o in options.Hizmetler) { <option value="@o.Id" selected="@(o.Id == Model.KlinikHizmetiId)">@o.Ad</option> }
+            </select>
+            <span asp-validation-for="KlinikHizmetiId" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="VeterinerId" class="form-label"></label>
+            <select asp-for="VeterinerId" class="form-select">
+                <option value="">Seçiniz</option>
+                @foreach (var o in options.Veterinerler) { <option value="@o.Id" selected="@(o.Id == Model.VeterinerId)">@o.Ad</option> }
+            </select>
+            <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Tarih" class="form-label"></label>
+            <input asp-for="Tarih" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-msg-min="Geçmiş bir zamana randevu alınamaz." />
+            <span asp-validation-for="Tarih" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Saat" class="form-label"></label>
+            <select asp-for="Saat" class="form-select">
+                <option value="">Seçiniz</option>
+                @foreach (var t in options.Saatler) { <option value="@t" selected="@(t == selectedTime)">@t</option> }
+            </select>
+            <span asp-validation-for="Saat" class="text-danger small"></span>
+            <div class="form-text">Seçiminize uygun saatler listelenir. Randevu talebiniz hekimin onayından sonra kesinleşir.</div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            var $hizmet = $('#KlinikHizmetiId'), $veteriner = $('#VeterinerId'), $hayvan = $('#EvcilHayvanId'),
+                $tarih = $('#Tarih'), $saat = $('#Saat'), id = $('#Id').val(), saatIstegi, veterinerIstegi;
+
+            function doldur($select, ogeler, korunan) {
+                $select.empty().append('<option value="">Seçiniz</option>');
+                ogeler.forEach(function (i) {
+                    $select.append($('<option>').val(i.value).text(i.text));
+                });
+                if (korunan && $select.find('option[value="' + korunan + '"]').length) { $select.val(korunan); }
+            }
+
+            // API hata yanıtı (ProblemDetails) formun üstünde gösterilir.
+            function apiHatasiGoster(istek) {
+                var message = (istek.responseJSON && istek.responseJSON.detail) || 'Liste yüklenemedi. Lütfen tekrar deneyiniz.';
+                $('#apiError').text(message).removeClass('d-none');
+            }
+
+            function saatleriYukle() {
+                $('#apiError').addClass('d-none');
+                if (saatIstegi) { saatIstegi.abort(); }
+                var korunan = $saat.val();
+                doldur($saat, []);
+                if (!$hizmet.val() || !$veteriner.val() || !$hayvan.val() || !$tarih.val() || $tarih.val() < $tarih.attr('min')) { return; }
+                saatIstegi = $.getJSON('@Url.Content("~/api/appointments/times")', {
+                    serviceId: $hizmet.val(), veterinarianId: $veteriner.val(), petId: $hayvan.val() || 0, date: $tarih.val(), excludeId: id || 0
+                }, function (sonuc) {
+                    doldur($saat, sonuc.times.map(function (t) { return { value: t, text: t }; }), korunan);
+                }).fail(function (istek) {
+                    if (istek.statusText !== 'abort') { apiHatasiGoster(istek); }
+                });
+            }
+
+            $hizmet.on('change', function () {
+                if (veterinerIstegi) { veterinerIstegi.abort(); }
+                if (saatIstegi) { saatIstegi.abort(); }
+                var korunan = $veteriner.val();
+                doldur($veteriner, []);
+                doldur($saat, []);
+                if (!$hizmet.val()) { doldur($veteriner, []); saatleriYukle(); return; }
+                veterinerIstegi = $.getJSON('@Url.Content("~/api/appointments/veterinarians")', { serviceId: $hizmet.val() }, function (veterinerler) {
+                    doldur($veteriner, veterinerler.map(function (v) { return { value: v.id, text: v.name }; }), korunan);
+                    saatleriYukle();
+                }).fail(function (istek) {
+                    if (istek.statusText !== 'abort') { apiHatasiGoster(istek); }
+                });
+            });
+            $veteriner.add($hayvan).add($tarih).on('change', saatleriYukle);
+        });
+    </script>
+}

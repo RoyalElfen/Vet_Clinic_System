@@ -1,0 +1,166 @@
+﻿@model AnaSayfaGorunumModeli
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["FullWidth"] = true;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6">
+                <p class="eyebrow">Veteriner Kliniği</p>
+                <h1 class="hero-title">Minik dostlarınız için büyük bir özen.</h1>
+                <p class="lead-text">Onları aileden biri olarak görüyoruz. Muayeneden bakıma kadar her adımda sakin, ilgili ve bilimsel bir yaklaşımla yanınızdayız.</p>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a class="btn btn-primary btn-lg" asp-action="BookAppointment"><i class="bi bi-calendar2-plus"></i> Randevu Al</a>
+                    <a class="btn btn-outline-primary btn-lg" href="#hizmetler">Hizmetleri İncele</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-figure">
+                    <img src="~/img/hero.jpg" alt="Kameraya neşeyle bakan bir köpek" class="photo" />
+                    <div class="hero-note">
+                        <i class="bi bi-heart-pulse"></i>
+                        <span><strong>Sağlık geçmişi</strong><br />Aşı ve muayene kayıtları bir arada</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="hizmetler" class="section section-surface">
+    <div class="container">
+        <p class="eyebrow">Hizmetlerimiz</p>
+        <h2 class="section-title">İhtiyaç duydukları her bakım</h2>
+        @if (Model.Hizmetler.Count == 0)
+        {
+            <p class="text-muted">Hizmet bilgisi henüz eklenmedi.</p>
+        }
+        <div class="row g-4 g-lg-5 mt-1">
+            @foreach (var service in Model.Hizmetler)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <article class="service-item">
+                        <span class="icon-circle"><i class="bi @service.Simge"></i></span>
+                        <h3 class="h5">@service.Ad</h3>
+                        <p class="text-muted">@service.Aciklama</p>
+                        <div class="service-meta">
+                            <span><i class="bi bi-clock"></i> @service.SureDakika dk</span>
+                            <strong>@service.Ucret.ToString("N0", tr) ₺</strong>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="hakkimizda" class="section">
+    <div class="container">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6">
+                <img src="~/img/about.jpg" alt="Bir kediyi muayene eden veteriner hekim" class="photo about-photo" loading="lazy" />
+            </div>
+            <div class="col-lg-5 offset-lg-1">
+                <p class="eyebrow">Hakkımızda</p>
+                <h2 class="section-title">Sakin bir ortam, özenli bir ekip</h2>
+                <p class="lead-text">Hasre Vet, evcil hayvanların muayeneyi stressiz geçirmesini önemseyen bir mahalle kliniğidir. Her dostumuzu tanır, sağlık geçmişini düzenli olarak takip ederiz.</p>
+                <ul class="check-list">
+                    <li><i class="bi bi-check2-circle"></i> Anlaşılır bilgilendirme ve şeffaf ücret</li>
+                    <li><i class="bi bi-check2-circle"></i> Düzenli aşı ve kontrol takibi</li>
+                    <li><i class="bi bi-check2-circle"></i> Alanında uzman veteriner hekimler</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="hekimler" class="section section-surface">
+    <div class="container">
+        <p class="eyebrow">Hekimlerimiz</p>
+        <h2 class="section-title">Dostunuz emin ellerde</h2>
+        @if (Model.Veterinerler.Count == 0)
+        {
+            <p class="text-muted">Hekim bilgisi henüz eklenmedi.</p>
+        }
+        <div class="row g-4 mt-1 justify-content-center">
+            @foreach (var vet in Model.Veterinerler)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <figure class="vet">
+                        @if (string.IsNullOrEmpty(vet.FotografYolu))
+                        {
+                            <div class="vet-photo vet-placeholder"><i class="bi bi-person"></i></div>
+                        }
+                        else
+                        {
+                            <img src="@Url.Content("~" + vet.FotografYolu)" alt="@vet.TamAd" class="vet-photo photo" loading="lazy" />
+                        }
+                        <figcaption>
+                            <h3 class="h5 mb-1">Vet. Hek. @vet.TamAd</h3>
+                            <p class="text-muted mb-0">@string.Join(" · ", vet.Uzmanliklar)</p>
+                        </figcaption>
+                    </figure>
+                </div>
+            }
+        </div>
+        <p class="small text-muted text-center mb-0 mt-3">Hekim adları örnek veridir, fotoğraflar temsilidir.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <p class="eyebrow">Nasıl Çalışır?</p>
+        <h2 class="section-title">Üç adımda randevu</h2>
+        <ol class="steps row g-4">
+            <li class="col-md-4"><span class="step-number">1</span><h3 class="h5">Evcil hayvanını kaydet</h3><p class="text-muted">Hesap aç ve dostunun bilgilerini ekle.</p></li>
+            <li class="col-md-4"><span class="step-number">2</span><h3 class="h5">Hizmet ve hekim seç</h3><p class="text-muted">İhtiyacına uygun hizmeti ve hekimi belirle.</p></li>
+            <li class="col-md-4"><span class="step-number">3</span><h3 class="h5">Randevunu oluştur</h3><p class="text-muted">Uygun gün ve saati seçip talebini gönder.</p></li>
+        </ol>
+        <a class="btn btn-primary mt-4" asp-action="BookAppointment"><i class="bi bi-calendar2-plus"></i> Randevu Al</a>
+    </div>
+</section>
+
+@section FooterTop {
+    <div id="iletisim" class="row g-4 footer-contact">
+        <div class="col-lg-4">
+            <p class="brand brand-light mb-3"><img src="~/img/logo.svg" alt="" width="36" height="36" /> Hasre Vet</p>
+            @if (Model.Klinik is not null)
+            {
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-hospital"></i> @Model.Klinik.Ad</li>
+                    <li><i class="bi bi-geo-alt"></i> @Model.Klinik.Adres</li>
+                    <li><i class="bi bi-telephone"></i> <a href="tel:@Model.Klinik.Telefon.Replace(" ", "")">@Model.Klinik.Telefon</a></li>
+                </ul>
+            }
+        </div>
+        <div class="col-sm-7 col-lg-4">
+            <h2 class="h5">Çalışma Saatleri</h2>
+            <dl class="hours">
+                @foreach (var hour in Model.CalismaSaatleri)
+                {
+                    <div>
+                        <dt>@tr.DateTimeFormat.GetDayName(hour.Gun)</dt>
+                        <dd>@(hour.KapaliMi ? "Kapalı" : $"{hour.Acilis:HH\\:mm} - {hour.Kapanis:HH\\:mm}")</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+        <div class="col-sm-5 col-lg-3 offset-lg-1">
+            <h2 class="h5">Hızlı Bağlantılar</h2>
+            <ul class="list-unstyled">
+                <li><a href="#hizmetler">Hizmetlerimiz</a></li>
+                <li><a href="#hekimler">Hekimlerimiz</a></li>
+                <li><a href="#hakkimizda">Hakkımızda</a></li>
+                <li><a asp-action="BookAppointment">Randevu Al</a></li>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <li><a asp-controller="Account" asp-action="Register">Kayıt Ol</a></li>
+                }
+            </ul>
+        </div>
+    </div>
+    <hr />
+}

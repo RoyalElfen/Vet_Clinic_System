@@ -1,0 +1,32 @@
+@model AsiKaydiFormModeli
+@{ ViewData["Title"] = Model.Id == 0 ? "Yeni Aşı" : "Aşıyı Düzenle"; }
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+<div class="app-card p-3 p-md-4 form-card">
+    <form asp-action="Save" method="post" novalidate>
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="EvcilHayvanId" type="hidden" />
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="AsiAdi" class="form-label"></label>
+            <input asp-for="AsiAdi" class="form-control" />
+            <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="UygulamaTarihi" class="form-label"></label>
+            <input asp-for="UygulamaTarihi" type="date" class="form-control" />
+            <span asp-validation-for="UygulamaTarihi" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+            <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+            <span asp-validation-for="SonrakiDozTarihi" class="text-danger small"></span>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@Model.EvcilHayvanId" class="btn btn-outline-primary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

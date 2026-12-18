@@ -1,0 +1,44 @@
+﻿@model GirisFormModeli
+@{
+    Layout = "_GirisDuzeni";
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<h1 class="auth-title">Tekrar hoş geldiniz</h1>
+<p class="text-muted mb-4">Hesabınıza giriş yapın.</p>
+
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Eposta" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input asp-for="Eposta" class="form-control" autocomplete="username" placeholder="ornek@eposta.com" />
+        </div>
+        <span asp-validation-for="Eposta" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+            <button type="button" class="btn password-toggle" data-toggle-password="#Sifre" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+        </div>
+        <span asp-validation-for="Sifre" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check mb-4">
+        <input asp-for="BeniHatirla" class="form-check-input" />
+        <label asp-for="BeniHatirla" class="form-check-label"></label>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Giriş Yap <i class="bi bi-arrow-right"></i></button>
+</form>
+
+<p class="text-center mt-4 mb-0">Hesabınız yok mu? <a asp-action="Register" class="fw-semibold">Kayıt olun</a></p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

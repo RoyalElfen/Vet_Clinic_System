@@ -1,0 +1,56 @@
+﻿@model HasreVet.Servisler.SayfalamaListesi<VeterinerListeOgesi>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="page-head">
+    <h1>Veterinerler</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Veteriner</a>
+</div>
+
+<div class="app-card p-3 p-md-4">
+    <partial name="_Arama" model="Model.Arama" />
+    @if (Model.Ogeler.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-inbox"></i><p class="mb-0">Gösterilecek veteriner bulunamadı.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-stack align-middle mb-0">
+                <thead><tr><th>Veteriner</th><th>İletişim</th><th>Uzmanlıklar</th><th>Hizmet</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Ogeler)
+                    {
+                        <tr>
+                            <td data-label="Veteriner">
+                                <span class="d-inline-flex align-items-center gap-2 fw-semibold">
+                                    @if (item.FotografYolu is null)
+                                    {
+                                        <span class="avatar"><i class="bi bi-person"></i></span>
+                                    }
+                                    else
+                                    {
+                                        <img src="@Url.Content("~" + item.FotografYolu)" alt="" class="avatar" />
+                                    }
+                                    @item.TamAd
+                                </span>
+                            </td>
+                            <td data-label="İletişim"><span>@item.Eposta<br /><span class="text-muted small">@item.Telefon</span></span></td>
+                            <td data-label="Uzmanlıklar">@(item.Uzmanliklar.Count == 0 ? "-" : string.Join(", ", item.Uzmanliklar))</td>
+                            <td data-label="Hizmet">@item.HizmetSayisi</td>
+                            <td class="row-actions">
+                                <a asp-action="Availability" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm" title="Müsaitlik saatleri" aria-label="Müsaitlik: @item.TamAd"><i class="bi bi-clock"></i></a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm" title="Düzenle" aria-label="Düzenle: @item.TamAd"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" data-confirm="@item.TamAd adlı veteriner ve giriş hesabı silinsin mi?">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Sil" aria-label="Sil: @item.TamAd"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <partial name="_Sayfalama" model="new SayfalamaGorunumModeli(Model.Sayfa, Model.ToplamSayfa, Model.Arama)" />
+</div>

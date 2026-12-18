@@ -1,0 +1,76 @@
+@model VeterinerTakvimiGorunumModeli
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+}
+
+<div class="page-head">
+    <h1>Takvimim</h1>
+    <div class="d-flex gap-2">
+        <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-primary">Tüm Randevular</a>
+        <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-outline-primary">Hastalar ve Aşılar</a>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div>
+        <label for="date" class="form-label">Başlangıç tarihi</label>
+        <input id="date" name="date" type="date" value="@Model.Tarih.ToString("yyyy-MM-dd")" max="9999-12-17" required class="form-control" />
+    </div>
+    <button class="btn btn-primary" type="submit">Takvimi Göster</button>
+    <a asp-action="Index" class="btn btn-outline-primary">Bugün</a>
+</form>
+<p class="text-muted">@Model.Tarih.ToString("dd.MM.yyyy") – @Model.Tarih.AddDays(13).ToString("dd.MM.yyyy") tarihleri arasındaki randevularınız.</p>
+
+@if (Model.Randevular.Count == 0)
+{
+    <div class="app-card p-4 text-muted">Bu tarihlerde randevunuz yok.</div>
+}
+else
+{
+    <div class="app-card p-0 table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Zaman</th><th>Hayvan</th><th>Hizmet</th><th>Durum</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.Randevular)
+                {
+                    <tr>
+                        <td>@a.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @a.BitisZamani.ToString("HH:mm")</td>
+                        <td>
+                            @if (a.Durum is RandevuDurumu.Onaylandi or RandevuDurumu.Tamamlandi)
+                            {
+                                <a asp-controller="Vaccinations" asp-action="Details" asp-route-id="@a.EvcilHayvanId">@a.EvcilHayvan?.Ad (@a.EvcilHayvan?.Tur)</a>
+                            }
+                            else
+                            {
+                                @($"{a.EvcilHayvan?.Ad} ({a.EvcilHayvan?.Tur})")
+                            }
+                        </td>
+                        <td>@a.KlinikHizmeti?.Ad</td>
+                        <td><partial name="_RandevuDurumu" model="a.Durum" /></td>
+                        <td class="text-end">
+                            @if (a.Durum == RandevuDurumu.Beklemede)
+                            {
+                                if (a.BaslangicZamani > DateTime.Now)
+                                {
+                                    <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline"><button class="btn btn-sm btn-primary">Onayla</button></form>
+                                }
+                                <form asp-controller="Appointments" asp-action="Reject" asp-route-id="@a.Id" method="post" class="d-inline" data-confirm="Randevu reddedilsin mi?"><button class="btn btn-sm btn-outline-danger">Reddet</button></form>
+                            }
+                            @if (a.Durum == RandevuDurumu.Onaylandi && a.BitisZamani <= DateTime.Now)
+                            {
+                                <form asp-controller="Appointments" asp-action="Complete" asp-route-id="@a.Id" method="post" class="d-inline"><button class="btn btn-sm btn-primary">Tamamla</button></form>
+                            }
+                            @if (a.Durum == RandevuDurumu.Tamamlandi)
+                            {
+                                <a asp-controller="Appointments" asp-action="Note" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Muayene Notu</a>
+                            }
+                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

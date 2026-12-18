@@ -1,0 +1,7 @@
+﻿@{
+    // Yönetim ekranları ve adminin hesap sayfaları yönetim şablonunu kullanır.
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isAdminPage = controllerName.StartsWith("Admin")
+        || (User.IsInRole(HasreVet.Modeller.Roller.Yonetici) && controllerName is "Appointments" or "Vaccinations" or "Account");
+    Layout = isAdminPage ? "_YoneticiDuzeni" : "_Layout";
+}

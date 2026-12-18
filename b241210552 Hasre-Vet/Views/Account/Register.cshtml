@@ -1,0 +1,65 @@
+﻿@model KayitFormModeli
+@{
+    Layout = "_GirisDuzeni";
+    ViewData["Title"] = "Kayıt Ol";
+}
+
+<h1 class="auth-title">Aramıza katılın</h1>
+<p class="text-muted mb-4">Minik dostunuz için hesabınızı oluşturun.</p>
+
+<form asp-action="Register" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" autocomplete="given-name" />
+            <span asp-validation-for="Ad" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Soyad" class="form-label"></label>
+            <input asp-for="Soyad" class="form-control" autocomplete="family-name" />
+            <span asp-validation-for="Soyad" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="TelefonNumarasi" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                <input asp-for="TelefonNumarasi" type="tel" class="form-control" autocomplete="tel" placeholder="05XX XXX XX XX" />
+            </div>
+            <span asp-validation-for="TelefonNumarasi" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Eposta" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input asp-for="Eposta" type="email" class="form-control" autocomplete="username" placeholder="ornek@eposta.com" />
+            </div>
+            <span asp-validation-for="Eposta" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Sifre" class="form-label"></label>
+            <div class="input-group">
+                <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                <button type="button" class="btn password-toggle" data-toggle-password="#Sifre" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+            </div>
+            <span asp-validation-for="Sifre" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="SifreTekrari" class="form-label"></label>
+            <div class="input-group">
+                <input asp-for="SifreTekrari" class="form-control" autocomplete="new-password" />
+                <button type="button" class="btn password-toggle" data-toggle-password="#SifreTekrari" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+            </div>
+            <span asp-validation-for="SifreTekrari" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100 mt-4">Kayıt Ol <i class="bi bi-arrow-right"></i></button>
+</form>
+
+<p class="text-center mt-4 mb-0">Zaten hesabınız var mı? <a asp-action="Login" class="fw-semibold">Giriş yapın</a></p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
